@@ -16,6 +16,8 @@ export type LaunchOptions = {
   version: string;
   ramMb: number;
   username: string;
+  /** Fabric + Sodium, Lithium and FerriteCore */
+  fpsBoost: boolean;
 };
 
 export type Progress = {

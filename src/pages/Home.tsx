@@ -2,8 +2,8 @@ import { Hero } from "../components/Hero";
 
 // Placeholder news. Later this can be loaded from your website or a JSON file on GitHub.
 const news = [
-  { tag: "Update", title: "Moonvale v0.1 is here", body: "The first build of the launcher. Offline launching comes next." },
-  { tag: "Roadmap", title: "Microsoft login", body: "Sign in with your Microsoft account to play online servers." },
+  { tag: "New", title: "⚡ FPS boost", body: "One click runs the game with Sodium, Lithium and FerriteCore. Toggle it next to Play." },
+  { tag: "Coming soon", title: "Microsoft login", body: "Built and tested — switching on as soon as Mojang approves Moonvale." },
   { tag: "Community", title: "Join the Discord", body: "Report bugs, suggest features and hang out with the team." },
 ];
 

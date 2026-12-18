@@ -26,16 +26,25 @@ pub type OnProgress<'a> = &'a (dyn Fn(Progress) + Send + Sync);
 pub struct Installed {
     pub version: VersionJson,
     pub java: PathBuf,
+    /// FPS boost: names of the performance mods that will load. `None` = plain vanilla.
+    pub mods: Option<Vec<String>>,
 }
 
-pub async fn install(id: &str, on_progress: OnProgress<'_>) -> Result<Installed, String> {
+pub async fn install(id: &str, fps_boost: bool, on_progress: OnProgress<'_>) -> Result<Installed, String> {
     let report = |stage: &str| {
         let stage = stage.to_string();
         move |done: usize, total: usize| on_progress(Progress { stage: stage.clone(), done, total })
     };
 
     on_progress(Progress { stage: "Reading version info".into(), done: 0, total: 0 });
-    let version = versions::load(id).await?;
+    let mut version = versions::load(id).await?;
+
+    // 0. FPS boost: switch to Fabric + performance mods (falls back to vanilla if Fabric can't run this version)
+    let mods = if fps_boost {
+        crate::fabric::apply(&mut version, &report("Downloading performance mods")).await?
+    } else {
+        None
+    };
 
     // 1. client jar + libraries
     let mut files = vec![Download {
@@ -69,7 +78,7 @@ pub async fn install(id: &str, on_progress: OnProgress<'_>) -> Result<Installed,
     let java = install_java(&component, &report("Downloading Java")).await?;
 
     on_progress(Progress { stage: "Ready".into(), done: 1, total: 1 });
-    Ok(Installed { version, java })
+    Ok(Installed { version, java, mods })
 }
 
 pub fn client_jar(id: &str) -> PathBuf {
@@ -81,7 +90,7 @@ fn lib_download(a: &versions::Artifact) -> Result<Download, String> {
         url: a.url.clone(),
         path: paths::safe_join(&paths::libraries(), a.path.as_deref().unwrap_or_default())?,
         sha1: Some(a.sha1.clone()),
-        size: Some(a.size),
+        size: (a.size > 0).then_some(a.size), // 0 = size not published
     })
 }
 

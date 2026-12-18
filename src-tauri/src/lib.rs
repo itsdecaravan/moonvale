@@ -5,6 +5,7 @@
 // The typed wrappers for them are in `src/lib/launcher.ts`.
 
 pub mod auth;
+pub mod fabric;
 pub mod install;
 pub mod launch;
 pub mod net;
@@ -24,6 +25,9 @@ struct LaunchOptions {
     version: String,
     ram_mb: u32,
     username: String,
+    /// Fabric + Sodium, Lithium, FerriteCore
+    #[serde(default)]
+    fps_boost: bool,
 }
 
 /// Real Minecraft versions from Mojang (1.8 and newer).
@@ -56,9 +60,16 @@ async fn launch_game(app: tauri::AppHandle, options: LaunchOptions) -> Result<St
             }
         };
         let account = pick_account(&options.username).await?;
-        let installed = install::install(&options.version, &emit).await?;
+        let installed = install::install(&options.version, options.fps_boost, &emit).await?;
         launch::launch(&installed, &account, options.ram_mb)?;
-        Ok(format!("Minecraft {} is starting", options.version))
+        Ok(match (&installed.mods, options.fps_boost) {
+            (Some(mods), _) if !mods.is_empty() => {
+                format!("Minecraft {} is starting with FPS boost ({})", options.version, mods.join(", "))
+            }
+            (Some(_), _) => format!("Minecraft {} is starting on Fabric (no performance mods for it yet)", options.version),
+            (None, true) => format!("Minecraft {} is starting (FPS boost needs 1.14 or newer)", options.version),
+            (None, false) => format!("Minecraft {} is starting", options.version),
+        })
     }
     .await;
 

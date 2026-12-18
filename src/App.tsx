@@ -37,6 +37,7 @@ export default function App() {
   const [ramMb, setRamMb] = useStored("ramMb", 4096);
   const [username, setUsername] = useStored("username", "Player");
   const [showSnapshots, setShowSnapshots] = useStored("showSnapshots", false);
+  const [fpsBoost, setFpsBoost] = useStored("fpsBoost", true);
   const [launching, setLaunching] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [status, setStatus] = useState("Loading versions…");
@@ -72,7 +73,7 @@ export default function App() {
     setLaunching(true);
     setProgress(null);
     try {
-      setStatus(await launchGame({ version: selected, ramMb, username }));
+      setStatus(await launchGame({ version: selected, ramMb, username, fpsBoost }));
     } catch (e) {
       setStatus(`Launch failed: ${e}`);
     } finally {
@@ -95,6 +96,8 @@ export default function App() {
               onRamChange={setRamMb}
               username={username}
               onUsernameChange={setUsername}
+              fpsBoost={fpsBoost}
+              onFpsBoostChange={setFpsBoost}
               showSnapshots={showSnapshots}
               onShowSnapshotsChange={setShowSnapshots}
             />
@@ -109,6 +112,8 @@ export default function App() {
         <PlayBar
           username={account?.name ?? (offlineAllowed ? username : "Sign in")}
           signedIn={account !== null}
+          fpsBoost={fpsBoost}
+          onFpsBoostChange={setFpsBoost}
           onAccountClick={() => setPage("settings")}
           versions={versions}
           selected={selected}

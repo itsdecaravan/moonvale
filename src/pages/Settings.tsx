@@ -9,6 +9,8 @@ type Props = {
   onRamChange: (mb: number) => void;
   username: string;
   onUsernameChange: (name: string) => void;
+  fpsBoost: boolean;
+  onFpsBoostChange: (v: boolean) => void;
   showSnapshots: boolean;
   onShowSnapshotsChange: (v: boolean) => void;
 };
@@ -71,6 +73,22 @@ export function Settings(p: Props) {
           adds tuned garbage-collector flags automatically to cut lag spikes.
         </p>
       </div>
+
+      <label className={card + " flex cursor-pointer items-center justify-between gap-6"}>
+        <span>
+          <span className="font-semibold text-moon-50">FPS boost</span>
+          <span className="block text-sm text-moon-100/50">
+            Runs the game on Fabric with Sodium (rendering), Lithium (game logic) and FerriteCore (memory). Often
+            doubles FPS. Needs 1.14 or newer — older versions start normally.
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          checked={p.fpsBoost}
+          onChange={(e) => p.onFpsBoostChange(e.target.checked)}
+          className="h-5 w-5 shrink-0 accent-glow-300"
+        />
+      </label>
 
       <label
         className={card + " flex cursor-pointer items-center justify-between"}

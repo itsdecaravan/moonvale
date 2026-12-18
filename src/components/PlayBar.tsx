@@ -3,6 +3,8 @@ import type { GameVersion, Progress } from "../lib/launcher";
 type Props = {
   username: string;
   signedIn: boolean;
+  fpsBoost: boolean;
+  onFpsBoostChange: (v: boolean) => void;
   onAccountClick: () => void;
   versions: GameVersion[];
   selected: string;
@@ -13,7 +15,7 @@ type Props = {
   progress: Progress | null;
 };
 
-export function PlayBar({ username, signedIn, onAccountClick, versions, selected, onSelect, onPlay, launching, status, progress }: Props) {
+export function PlayBar({ username, signedIn, fpsBoost, onFpsBoostChange, onAccountClick, versions, selected, onSelect, onPlay, launching, status, progress }: Props) {
   const pct = progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : null;
 
   return (
@@ -56,6 +58,20 @@ export function PlayBar({ username, signedIn, onAccountClick, versions, selected
             status
           )}
         </div>
+
+        <button
+          onClick={() => onFpsBoostChange(!fpsBoost)}
+          disabled={launching}
+          title="Fabric + Sodium, Lithium and FerriteCore"
+          className={
+            "rounded-lg border px-3 py-2.5 text-sm font-semibold transition " +
+            (fpsBoost
+              ? "border-glow-400/60 bg-glow-400/15 text-glow-200"
+              : "border-white/10 bg-night-800 text-moon-100/50 hover:text-moon-100")
+          }
+        >
+          ⚡ FPS boost {fpsBoost ? "on" : "off"}
+        </button>
 
         <select
           value={selected}
