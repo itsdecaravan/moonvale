@@ -1,0 +1,37 @@
+# Moonvale
+
+Minecraft: Java Edition launcher ("Moonvale Client") built by two friends. Stack: **Tauri 2**, **Rust** backend, **React 19 + TypeScript + Tailwind CSS v4** frontend, Vite.
+
+## Who we are
+- Two developers learning as we go. One of us knows Java (Paper plugins) and some Python; Rust and React are new.
+- Explain Rust concepts (ownership, borrowing, `Result`, async) in plain language when they come up.
+
+## Architecture rules
+- **Rust does the heavy work**: network downloads, file I/O, spawning Java, auth. React only displays state and calls commands.
+- Every Rust command is exposed in `src-tauri/src/lib.rs` and registered in `generate_handler!`.
+- React never calls `invoke` directly — add a typed wrapper in `src/lib/launcher.ts`, with fake data for when `isTauri()` is false so `npm run dev` works in a browser.
+- Rust structs crossing to JS use `#[serde(rename_all = "camelCase")]`.
+- Commands that can fail return `Result<T, String>`.
+
+## Style
+- Colours come from the `@theme` block in `src/index.css` (night / dusk / glow / moon). Don't hard-code hex values in components (the Hero SVG is the one exception).
+- Dark theme only. Purple/navy, moonlit lavender accents.
+- Components in `src/components/`, full screens in `src/pages/`.
+
+## Hard rules
+- **No cracked / non-premium account support.** Offline mode is for development only; online play requires Microsoft login.
+- Don't put "Minecraft" in the product name; don't use Mojang assets/logos.
+- Mods come from the Modrinth API.
+
+## Commands
+- `npm run tauri dev` — run the app
+- `npm run dev` — UI only in browser
+- `npm run build` — type-check + build frontend
+- `cargo check` (inside `src-tauri/`) — check Rust compiles
+
+## Roadmap (next up first)
+1. Fetch real version list from `https://piston-meta.mojang.com/mc/game/version_manifest_v2.json`
+2. Download client jar, libraries, assets, Java runtime; launch offline
+3. Microsoft login (Azure app registration + Minecraft API access request)
+4. Modrinth mods
+5. Installer + auto-update
