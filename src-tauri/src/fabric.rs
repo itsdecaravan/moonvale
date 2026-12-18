@@ -209,8 +209,11 @@ async fn install_mods(
     }
 
     // Remove old versions: two copies of the same mod make Fabric refuse to start.
+    // Skipped if any lookup failed, so a mod we couldn't check isn't deleted by mistake.
     let wanted: HashSet<PathBuf> = downloads.iter().map(|d| d.path.clone()).collect();
-    if let Ok(mut entries) = tokio::fs::read_dir(dir).await {
+    if lookup_failed {
+        // keep everything
+    } else if let Ok(mut entries) = tokio::fs::read_dir(dir).await {
         while let Ok(Some(e)) = entries.next_entry().await {
             if !wanted.contains(&e.path()) {
                 let _ = tokio::fs::remove_file(e.path()).await;
