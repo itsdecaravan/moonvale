@@ -16,6 +16,7 @@
 use crate::net;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -68,6 +69,8 @@ struct PendingLogin {
 
 static SESSION: Mutex<Option<Session>> = Mutex::new(None);
 static PENDING: Mutex<Option<PendingLogin>> = Mutex::new(None);
+/// Bumped by logout, so a sign-in or refresh that was already running can't save itself afterwards.
+static LOGOUT_GEN: AtomicU64 = AtomicU64::new(0);
 
 // ---------- step 1–2: Microsoft ----------
 
@@ -214,13 +217,14 @@ async fn post_json(url: &str, body: Value, what: &str) -> Result<Value, String> 
         Some(2148916236) | Some(2148916237) => Err("This account needs adult verification on xbox.com first.".into()),
         Some(2148916238) => Err("This is a child account. An adult needs to add it to a Microsoft family first.".into()),
         _ if status == 403 && what == "Minecraft" => Err(
-            "Minecraft refused the sign-in. Moonvale is waiting for Mojang to approve its app ID — use offline mode for now.".into(),
+            "Minecraft refused the sign-in. Moonvale is still waiting for Mojang to approve it — try again later.".into(),
         ),
         _ => Err(format!("{what} sign-in failed ({status})")),
     }
 }
 
 async fn finish_chain(ms: MsTokenResponse) -> Result<Profile, String> {
+    let generation = LOGOUT_GEN.load(Ordering::SeqCst);
     // 3. Xbox Live
     let xbl = post_json(
         XBL_URL,
@@ -272,6 +276,10 @@ async fn finish_chain(ms: MsTokenResponse) -> Result<Profile, String> {
         uuid: p["id"].as_str().ok_or("Unexpected reply from Minecraft")?.to_string(),
     };
 
+    // Signed out while this was running? Then don't save anything.
+    if LOGOUT_GEN.load(Ordering::SeqCst) != generation {
+        return Err("Signed out".into());
+    }
     // Only now that everything worked: remember the refresh token, encrypted by Windows.
     save_refresh_token(&ms.refresh_token)?;
     *SESSION.lock().unwrap() = Some(Session {
@@ -329,6 +337,7 @@ pub async fn launch_credentials() -> Result<Option<(Profile, String)>, String> {
 
 /// Forget everything: memory and Credential Manager.
 pub fn logout() {
+    LOGOUT_GEN.fetch_add(1, Ordering::SeqCst);
     *SESSION.lock().unwrap() = None;
     *PENDING.lock().unwrap() = None;
     if let Ok(entry) = keyring_entry() {
