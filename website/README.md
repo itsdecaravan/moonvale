@@ -1,6 +1,6 @@
 # Moonvale website
 
-A plain static site: `index.html`, `style.css` and `assets/`. No build step, no database,
+A plain static site: `index.html`, `style.css`, `script.js` and `assets/`. No build step, no database,
 no web fonts or scripts from other sites.
 
 Preview it on your PC:
@@ -24,7 +24,7 @@ sudo chown $USER /var/www/moonvale
 From your PC, copy the site over. Replace `pi@192.168.1.50` with your Pi's user and address:
 
 ```powershell
-scp -r website/index.html website/style.css website/assets pi@192.168.1.50:/var/www/moonvale/
+scp -r website/index.html website/style.css website/script.js website/assets pi@192.168.1.50:/var/www/moonvale/
 ```
 
 On the Pi, create `/etc/nginx/sites-available/moonvale`:
@@ -37,7 +37,7 @@ server {
     index index.html;
 
     # small security headers; the site loads nothing from other domains
-    add_header Content-Security-Policy "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" always;
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" always;
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy no-referrer always;
 
