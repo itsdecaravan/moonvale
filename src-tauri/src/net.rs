@@ -3,8 +3,10 @@
 use futures::{stream, StreamExt};
 use serde::de::DeserializeOwned;
 use sha1::{Digest, Sha1};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::OnceLock;
+use std::time::Duration;
 
 /// How many files download at the same time. Assets are thousands of tiny files,
 /// so doing many at once is much faster than one by one.
@@ -15,6 +17,9 @@ pub fn client() -> &'static reqwest::Client {
     CLIENT.get_or_init(|| {
         reqwest::Client::builder()
             .user_agent(concat!("Moonvale/", env!("CARGO_PKG_VERSION")))
+            // Without timeouts one stalled connection would hang Play forever.
+            .connect_timeout(Duration::from_secs(10))
+            .read_timeout(Duration::from_secs(30))
             .build()
             .expect("failed to build HTTP client")
     })
@@ -41,10 +46,22 @@ pub struct Download {
     pub size: Option<u64>,
 }
 
-/// Skip files that already exist with the right size (checking every hash would be slow).
+/// Is this file already on disk with the right contents?
+/// Size is checked first (cheap). If we know the SHA-1, the file is re-hashed too,
+/// so a file Mojang updated with the same size still gets replaced.
+/// Exception: assets are named after their own hash, so a matching name already proves the content.
 async fn already_have(d: &Download) -> bool {
-    match tokio::fs::metadata(&d.path).await {
-        Ok(meta) => d.size.is_none_or(|s| meta.len() == s),
+    let Ok(meta) = tokio::fs::metadata(&d.path).await else { return false };
+    if d.size.is_some_and(|s| meta.len() != s) {
+        return false;
+    }
+    let Some(expected) = &d.sha1 else { return true };
+    let content_addressed = d.path.file_name().is_some_and(|n| n.eq_ignore_ascii_case(expected.as_str()));
+    if content_addressed {
+        return true;
+    }
+    match tokio::fs::read(&d.path).await {
+        Ok(bytes) => hex::encode(Sha1::digest(&bytes)).eq_ignore_ascii_case(expected),
         Err(_) => false,
     }
 }
@@ -98,12 +115,18 @@ pub async fn fetch_all(
     items: Vec<Download>,
     on_progress: &(dyn Fn(usize, usize) + Send + Sync),
 ) -> Result<(), String> {
-    let mut needed = Vec::new();
-    for d in items {
-        if !already_have(&d).await {
-            needed.push(d);
-        }
-    }
+    // Many asset names share one hash (= one file). Downloading the same path twice at
+    // once would make both writers fight over the same temp file, so keep one per path.
+    let mut seen = HashSet::new();
+    let unique: Vec<Download> = items.into_iter().filter(|d| seen.insert(d.path.clone())).collect();
+
+    // Check what's already on disk in parallel (hashing big files one by one would be slow).
+    let needed: Vec<Download> = stream::iter(unique)
+        .map(|d| async move { if already_have(&d).await { None } else { Some(d) } })
+        .buffer_unordered(PARALLEL_DOWNLOADS)
+        .filter_map(|d| async move { d })
+        .collect()
+        .await;
     let total = needed.len();
     on_progress(0, total);
     if total == 0 {

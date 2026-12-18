@@ -7,7 +7,7 @@ use crate::paths;
 use crate::versions::{self, Library, VersionJson};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 const JAVA_RUNTIMES_URL: &str =
@@ -46,10 +46,10 @@ pub async fn install(id: &str, on_progress: OnProgress<'_>) -> Result<Installed,
     }];
     for lib in version.libraries.iter().filter(|l| versions::rules_allow(&l.rules)) {
         if let Some(a) = lib.downloads.as_ref().and_then(|d| d.artifact.as_ref()) {
-            files.push(lib_download(a));
+            files.push(lib_download(a)?);
         }
         if let Some(a) = native_artifact(lib) {
-            files.push(lib_download(&a));
+            files.push(lib_download(&a)?);
         }
     }
     net::fetch_all(files, &report("Downloading game files")).await?;
@@ -76,13 +76,13 @@ pub fn client_jar(id: &str) -> PathBuf {
     paths::version_dir(id).join(format!("{id}.jar"))
 }
 
-fn lib_download(a: &versions::Artifact) -> Download {
-    Download {
+fn lib_download(a: &versions::Artifact) -> Result<Download, String> {
+    Ok(Download {
         url: a.url.clone(),
-        path: paths::libraries().join(a.path.as_deref().unwrap_or_default()),
+        path: paths::safe_join(&paths::libraries(), a.path.as_deref().unwrap_or_default())?,
         sha1: Some(a.sha1.clone()),
         size: Some(a.size),
-    }
+    })
 }
 
 /// For pre-1.19 versions: the jar that holds this library's Windows DLLs.
@@ -93,14 +93,15 @@ pub fn native_artifact(lib: &Library) -> Option<versions::Artifact> {
 
 /// Every jar that goes on the Java classpath, in order, ending with the game itself.
 pub fn classpath(version: &VersionJson) -> Vec<PathBuf> {
+    let mut seen = HashSet::new();
     let mut cp: Vec<PathBuf> = version
         .libraries
         .iter()
         .filter(|l| versions::rules_allow(&l.rules))
         .filter_map(|l| l.downloads.as_ref()?.artifact.as_ref()?.path.clone())
-        .map(|p| paths::libraries().join(p))
+        .filter_map(|p| paths::safe_join(&paths::libraries(), &p).ok())
+        .filter(|p| seen.insert(p.clone())) // drop duplicates anywhere in the list, keep order
         .collect();
-    cp.dedup();
     cp.push(client_jar(&version.id));
     cp
 }
@@ -111,8 +112,8 @@ async fn extract_natives(version: &VersionJson) -> Result<(), String> {
         .iter()
         .filter(|l| versions::rules_allow(&l.rules))
         .filter_map(native_artifact)
-        .map(|a| paths::libraries().join(a.path.unwrap_or_default()))
-        .collect();
+        .map(|a| paths::safe_join(&paths::libraries(), a.path.as_deref().unwrap_or_default()))
+        .collect::<Result<_, _>>()?;
     if jars.is_empty() {
         return Ok(());
     }
@@ -161,7 +162,7 @@ struct AssetObject {
 
 async fn install_assets(version: &VersionJson, progress: &(dyn Fn(usize, usize) + Send + Sync)) -> Result<(), String> {
     let idx = &version.asset_index;
-    let index_path = paths::assets().join("indexes").join(format!("{}.json", idx.id));
+    let index_path = paths::safe_join(&paths::assets().join("indexes"), &format!("{}.json", idx.id))?;
     net::fetch_all(
         vec![Download { url: idx.url.clone(), path: index_path.clone(), sha1: Some(idx.sha1.clone()), size: Some(idx.size) }],
         &|_, _| {},
@@ -175,28 +176,33 @@ async fn install_assets(version: &VersionJson, progress: &(dyn Fn(usize, usize) 
         .objects
         .into_values()
         .map(|o| {
+            // asset names are SHA-1 hashes: 40 hex characters, nothing else
+            if o.hash.len() != 40 || !o.hash.chars().all(|c| c.is_ascii_hexdigit()) {
+                return Err(format!("bad asset hash in index: {}", o.hash));
+            }
             let prefix = &o.hash[..2];
-            Download {
+            Ok(Download {
                 url: format!("https://resources.download.minecraft.net/{prefix}/{}", o.hash),
                 path: paths::assets().join("objects").join(prefix).join(&o.hash),
                 sha1: Some(o.hash.clone()),
                 size: Some(o.size),
-            }
+            })
         })
-        .collect();
+        .collect::<Result<Vec<_>, String>>()?;
     net::fetch_all(files, progress).await
 }
 
 /// Download Mojang's own Java build for this version and return the path to `javaw.exe`.
 async fn install_java(component: &str, progress: &(dyn Fn(usize, usize) + Send + Sync)) -> Result<PathBuf, String> {
-    let root = paths::runtime().join(component);
+    let root = paths::safe_join(&paths::runtime(), component)?;
     let javaw = root.join("bin").join("javaw.exe");
 
-    let all: Value = net::get_json(JAVA_RUNTIMES_URL).await?;
-    let manifest_url = all["windows-x64"][component][0]["manifest"]["url"]
-        .as_str()
-        .ok_or_else(|| format!("Mojang has no Java runtime called {component}"))?;
-    let manifest: Value = net::get_json(manifest_url).await?;
+    // Offline? Use the Java we already downloaded instead of failing.
+    let manifest = match fetch_java_manifest(component).await {
+        Ok(m) => m,
+        Err(_) if javaw.exists() => return Ok(javaw),
+        Err(e) => return Err(e),
+    };
 
     let files = manifest["files"]
         .as_object()
@@ -205,18 +211,27 @@ async fn install_java(component: &str, progress: &(dyn Fn(usize, usize) + Send +
         .filter(|(_, f)| f["type"] == "file")
         .filter_map(|(rel, f)| {
             let raw = &f["downloads"]["raw"];
-            Some(Download {
-                url: raw["url"].as_str()?.to_string(),
-                path: root.join(rel),
+            let url = raw["url"].as_str()?.to_string();
+            Some(paths::safe_join(&root, rel).map(|path| Download {
+                url,
+                path,
                 sha1: raw["sha1"].as_str().map(String::from),
                 size: raw["size"].as_u64(),
-            })
+            }))
         })
-        .collect();
+        .collect::<Result<Vec<_>, String>>()?;
     net::fetch_all(files, progress).await?;
 
     if !javaw.exists() {
         return Err(format!("Java download finished but {} is missing", javaw.display()));
     }
     Ok(javaw)
+}
+
+async fn fetch_java_manifest(component: &str) -> Result<Value, String> {
+    let all: Value = net::get_json(JAVA_RUNTIMES_URL).await?;
+    let manifest_url = all["windows-x64"][component][0]["manifest"]["url"]
+        .as_str()
+        .ok_or_else(|| format!("Mojang has no Java runtime called {component}"))?;
+    net::get_json(manifest_url).await
 }

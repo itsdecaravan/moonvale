@@ -146,20 +146,42 @@ pub struct VersionJson {
 
 /// Download (or read from disk) the JSON for one version.
 pub async fn load(id: &str) -> Result<VersionJson, String> {
-    let entry = manifest_entries()
-        .await?
+    let entries = match manifest_entries().await {
+        Ok(entries) => entries,
+        // Offline: fall back to the copy saved when this version was installed.
+        Err(e) => return read_cached(id).await.map_err(|_| e),
+    };
+    let entry = entries
         .into_iter()
         .find(|v| v.id == id)
         .ok_or_else(|| format!("unknown version {id}"))?;
 
-    let path = paths::version_dir(id).join(format!("{id}.json"));
+    let path = cached_path(id);
     net::fetch_all(
         vec![net::Download { url: entry.url, path: path.clone(), sha1: Some(entry.sha1), size: None }],
         &|_, _| {},
     )
     .await?;
 
-    let text = tokio::fs::read_to_string(&path).await.map_err(|e| e.to_string())?;
+    read_cached(id).await
+}
+
+fn cached_path(id: &str) -> std::path::PathBuf {
+    paths::version_dir(id).join(format!("{id}.json"))
+}
+
+/// Only ids that look like real version names may become folder names.
+fn valid_id(id: &str) -> bool {
+    !id.is_empty() && id != "." && id != ".." && id.chars().all(|c| c.is_ascii_alphanumeric() || "._- ".contains(c))
+}
+
+async fn read_cached(id: &str) -> Result<VersionJson, String> {
+    if !valid_id(id) {
+        return Err(format!("invalid version id {id}"));
+    }
+    let text = tokio::fs::read_to_string(cached_path(id))
+        .await
+        .map_err(|_| format!("{id} isn't installed and Moonvale is offline"))?;
     serde_json::from_str(&text).map_err(|e| format!("can't read {id}.json: {e}"))
 }
 

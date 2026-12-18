@@ -47,8 +47,16 @@ async fn launch_game(app: tauri::AppHandle, options: LaunchOptions) -> Result<St
     }
 
     let result = async {
+        // Thousands of files finish during an install; only tell the UI when the
+        // stage or the whole-number percentage changes, so it doesn't redraw 5000 times.
+        let last = std::sync::Mutex::new((String::new(), usize::MAX));
         let emit = |p: install::Progress| {
-            let _ = app.emit("install-progress", p);
+            let pct = if p.total == 0 { 0 } else { p.done * 100 / p.total };
+            let mut last = last.lock().unwrap();
+            if last.0 != p.stage || last.1 != pct || p.done == p.total {
+                *last = (p.stage.clone(), pct);
+                let _ = app.emit("install-progress", p);
+            }
         };
         let installed = install::install(&options.version, &emit).await?;
         let account = launch::Account::offline(name);
