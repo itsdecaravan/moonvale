@@ -36,8 +36,14 @@ keyring = { version = "3", features = ["windows-native"] }
 
 # Optimize dependencies (hashing, zip, networking) even in dev builds.
 # Unoptimized SHA-1 is ~20x slower and makes every launch crawl during development.
+# Keep the build folder small: full debug info made it grow past 14 GB.
+# Line numbers are still kept, so error backtraces stay readable.
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.dev.package."*"]
 opt-level = 3
+debug = false
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
