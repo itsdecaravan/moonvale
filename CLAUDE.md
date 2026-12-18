@@ -23,6 +23,15 @@ Minecraft: Java Edition launcher ("Moonvale Client") built by two friends. Stack
 - Don't put "Minecraft" in the product name; don't use Mojang assets/logos.
 - Mods come from the Modrinth API.
 
+## Security & privacy (this repo is open source)
+- **Never store tokens in plain files, localStorage, logs or the repo.** Microsoft/Minecraft tokens go in the OS credential store (Windows Credential Manager via the `keyring` crate) and stay in Rust — the UI only ever sees username/UUID.
+- Never log tokens or put them in error messages. The launch log must not contain the access token (pass it only as a game argument).
+- The Azure client ID is public by design and may be committed; no client *secret* is used (device-code / public-client flow).
+- No telemetry and no third-party requests with user data (no skin/avatar APIs that receive usernames) unless the user opts in.
+- Keep the Tauri CSP strict (`tauri.conf.json`) and only grant capabilities that are used.
+- Verify every download's SHA-1 when Mojang provides one.
+- Before pushing auth or networking changes, run a code review and a security review.
+
 ## Commands
 - `npm run tauri dev` — run the app
 - `npm run dev` — UI only in browser

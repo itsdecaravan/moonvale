@@ -4,56 +4,66 @@
 // Each `#[tauri::command]` function can be called from React via `invoke("name", args)`.
 // The typed wrappers for them are in `src/lib/launcher.ts`.
 
-use serde::{Deserialize, Serialize};
+pub mod install;
+pub mod launch;
+pub mod net;
+pub mod paths;
+pub mod versions;
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct GameVersion {
-    id: String,
-    kind: String, // "release" or "snapshot"
-}
+use serde::Deserialize;
+use std::sync::atomic::{AtomicBool, Ordering};
+use tauri::Emitter;
+
+/// Stops someone double-clicking Play and starting two installs at once.
+static BUSY: AtomicBool = AtomicBool::new(false);
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct LaunchOptions {
     version: String,
     ram_mb: u32,
+    username: String,
 }
 
-/// List the Minecraft versions the player can pick.
-///
-/// TODO: download Mojang's version manifest instead of this fixed list:
-/// https://piston-meta.mojang.com/mc/game/version_manifest_v2.json
+/// Real Minecraft versions from Mojang (1.8 and newer).
 #[tauri::command]
-fn get_versions() -> Vec<GameVersion> {
-    ["1.21.11", "1.21.4", "1.20.1", "1.8.9"]
-        .iter()
-        .map(|id| GameVersion { id: id.to_string(), kind: "release".into() })
-        .collect()
+async fn get_versions(include_snapshots: bool) -> Result<Vec<versions::GameVersion>, String> {
+    versions::list(include_snapshots).await
 }
 
-/// Start Minecraft.
-///
-/// TODO, in order:
-/// 1. Read the version JSON from the manifest
-/// 2. Download the client jar, libraries and assets into the Moonvale data folder
-/// 3. Download the right Java runtime for that version
-/// 4. Build the java command line (classpath, -Xmx, game args) and spawn it
+/// Download whatever is missing, then start Minecraft.
+/// Sends "install-progress" events to the UI while it works.
 #[tauri::command]
-fn launch_game(options: LaunchOptions) -> Result<String, String> {
+async fn launch_game(app: tauri::AppHandle, options: LaunchOptions) -> Result<String, String> {
     if options.ram_mb < 1024 {
         return Err("Give Minecraft at least 1 GB of RAM".into());
     }
-    Ok(format!(
-        "Launching isn't built yet — would start {} with {} MB RAM",
-        options.version, options.ram_mb
-    ))
+    let name = options.username.trim();
+    if !(3..=16).contains(&name.len()) || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        return Err("Username must be 3–16 letters, numbers or _".into());
+    }
+    if BUSY.swap(true, Ordering::SeqCst) {
+        return Err("Already launching".into());
+    }
+
+    let result = async {
+        let emit = |p: install::Progress| {
+            let _ = app.emit("install-progress", p);
+        };
+        let installed = install::install(&options.version, &emit).await?;
+        let account = launch::Account::offline(name);
+        launch::launch(&installed, &account, options.ram_mb)?;
+        Ok(format!("Minecraft {} is starting", options.version))
+    }
+    .await;
+
+    BUSY.store(false, Ordering::SeqCst);
+    result
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![get_versions, launch_game])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

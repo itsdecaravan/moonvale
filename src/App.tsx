@@ -4,32 +4,51 @@ import { PlayBar } from "./components/PlayBar";
 import { Home } from "./pages/Home";
 import { Settings } from "./pages/Settings";
 import { ComingSoon } from "./pages/ComingSoon";
-import { getVersions, launchGame, type GameVersion } from "./lib/launcher";
+import { getVersions, launchGame, onProgress, type GameVersion, type Progress } from "./lib/launcher";
+
+/** useState that remembers its value between launches (in localStorage). */
+function useStored<T>(key: string, initial: T) {
+  const [value, setValue] = useState<T>(() => {
+    const raw = localStorage.getItem(key);
+    return raw === null ? initial : (JSON.parse(raw) as T);
+  });
+  useEffect(() => localStorage.setItem(key, JSON.stringify(value)), [key, value]);
+  return [value, setValue] as const;
+}
 
 export default function App() {
   const [page, setPage] = useState<Page>("home");
   const [versions, setVersions] = useState<GameVersion[]>([]);
-  const [selected, setSelected] = useState("");
-  const [ramMb, setRamMb] = useState(() => Number(localStorage.getItem("ramMb")) || 4096);
+  const [selected, setSelected] = useStored("version", "");
+  const [ramMb, setRamMb] = useStored("ramMb", 4096);
+  const [username, setUsername] = useStored("username", "Player");
+  const [showSnapshots, setShowSnapshots] = useStored("showSnapshots", false);
   const [launching, setLaunching] = useState(false);
-  const [status, setStatus] = useState("Ready");
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [status, setStatus] = useState("Loading versions…");
 
   useEffect(() => {
-    getVersions()
+    getVersions(showSnapshots)
       .then((list) => {
         setVersions(list);
-        setSelected(list[0]?.id ?? "");
+        setSelected((cur) => (list.some((v) => v.id === cur) ? cur : (list[0]?.id ?? "")));
+        setStatus("Ready");
       })
       .catch((e) => setStatus(`Could not load versions: ${e}`));
-  }, []);
+  }, [showSnapshots, setSelected]);
 
-  useEffect(() => localStorage.setItem("ramMb", String(ramMb)), [ramMb]);
+  useEffect(() => {
+    const stop = onProgress(setProgress);
+    return () => {
+      stop.then((fn) => fn());
+    };
+  }, []);
 
   async function play() {
     setLaunching(true);
-    setStatus(`Launching ${selected}…`);
+    setProgress(null);
     try {
-      setStatus(await launchGame({ version: selected, ramMb }));
+      setStatus(await launchGame({ version: selected, ramMb, username }));
     } catch (e) {
       setStatus(`Launch failed: ${e}`);
     } finally {
@@ -43,7 +62,16 @@ export default function App() {
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="flex-1 overflow-y-auto p-6">
           {page === "home" && <Home />}
-          {page === "settings" && <Settings ramMb={ramMb} onRamChange={setRamMb} />}
+          {page === "settings" && (
+            <Settings
+              ramMb={ramMb}
+              onRamChange={setRamMb}
+              username={username}
+              onUsernameChange={setUsername}
+              showSnapshots={showSnapshots}
+              onShowSnapshotsChange={setShowSnapshots}
+            />
+          )}
           {page === "versions" && (
             <ComingSoon title="Versions" text="Install and manage Minecraft versions and Fabric profiles here." />
           )}
@@ -52,12 +80,14 @@ export default function App() {
           )}
         </main>
         <PlayBar
+          username={username}
           versions={versions}
           selected={selected}
           onSelect={setSelected}
           onPlay={play}
           launching={launching}
           status={status}
+          progress={progress}
         />
       </div>
     </div>

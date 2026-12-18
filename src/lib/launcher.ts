@@ -5,6 +5,7 @@
 // so each wrapper falls back to fake data. That lets you work on the UI without compiling Rust.
 
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 export type GameVersion = {
   id: string;
@@ -14,9 +15,16 @@ export type GameVersion = {
 export type LaunchOptions = {
   version: string;
   ramMb: number;
+  username: string;
 };
 
-export async function getVersions(): Promise<GameVersion[]> {
+export type Progress = {
+  stage: string;
+  done: number;
+  total: number;
+};
+
+export async function getVersions(includeSnapshots = false): Promise<GameVersion[]> {
   if (!isTauri()) {
     return [
       { id: "1.21.11", kind: "release" },
@@ -25,13 +33,19 @@ export async function getVersions(): Promise<GameVersion[]> {
       { id: "1.8.9", kind: "release" },
     ];
   }
-  return invoke<GameVersion[]>("get_versions");
+  return invoke<GameVersion[]>("get_versions", { includeSnapshots });
 }
 
 export async function launchGame(options: LaunchOptions): Promise<string> {
   if (!isTauri()) {
     await new Promise((r) => setTimeout(r, 1200));
-    return `(browser preview) Would launch ${options.version} with ${options.ramMb} MB RAM`;
+    return `(browser preview) Would launch ${options.version} as ${options.username}`;
   }
   return invoke<string>("launch_game", { options });
+}
+
+/** Listen for download/install progress. Returns a function that stops listening. */
+export async function onProgress(cb: (p: Progress) => void): Promise<UnlistenFn> {
+  if (!isTauri()) return () => {};
+  return listen<Progress>("install-progress", (e) => cb(e.payload));
 }

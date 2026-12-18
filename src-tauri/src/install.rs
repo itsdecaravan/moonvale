@@ -1,0 +1,222 @@
+//! Installing a version: everything Minecraft needs before it can start.
+//! Order: version JSON → client jar + libraries → natives → assets → Java runtime.
+//! Files already on disk are skipped, so a second launch is near-instant.
+
+use crate::net::{self, Download};
+use crate::paths;
+use crate::versions::{self, Library, VersionJson};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+const JAVA_RUNTIMES_URL: &str =
+    "https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json";
+
+/// Sent to the UI so it can draw a progress bar.
+#[derive(Serialize, Clone, Debug)]
+pub struct Progress {
+    pub stage: String,
+    pub done: usize,
+    pub total: usize,
+}
+
+pub type OnProgress<'a> = &'a (dyn Fn(Progress) + Send + Sync);
+
+pub struct Installed {
+    pub version: VersionJson,
+    pub java: PathBuf,
+}
+
+pub async fn install(id: &str, on_progress: OnProgress<'_>) -> Result<Installed, String> {
+    let report = |stage: &str| {
+        let stage = stage.to_string();
+        move |done: usize, total: usize| on_progress(Progress { stage: stage.clone(), done, total })
+    };
+
+    on_progress(Progress { stage: "Reading version info".into(), done: 0, total: 0 });
+    let version = versions::load(id).await?;
+
+    // 1. client jar + libraries
+    let mut files = vec![Download {
+        url: version.downloads.client.url.clone(),
+        path: client_jar(&version.id),
+        sha1: Some(version.downloads.client.sha1.clone()),
+        size: Some(version.downloads.client.size),
+    }];
+    for lib in version.libraries.iter().filter(|l| versions::rules_allow(&l.rules)) {
+        if let Some(a) = lib.downloads.as_ref().and_then(|d| d.artifact.as_ref()) {
+            files.push(lib_download(a));
+        }
+        if let Some(a) = native_artifact(lib) {
+            files.push(lib_download(&a));
+        }
+    }
+    net::fetch_all(files, &report("Downloading game files")).await?;
+
+    // 2. old-style natives: unzip DLLs from classifier jars
+    extract_natives(&version).await?;
+
+    // 3. assets
+    install_assets(&version, &report("Downloading assets")).await?;
+
+    // 4. Java
+    let component = version
+        .java_version
+        .as_ref()
+        .map(|j| j.component.clone())
+        .unwrap_or_else(|| "jre-legacy".into());
+    let java = install_java(&component, &report("Downloading Java")).await?;
+
+    on_progress(Progress { stage: "Ready".into(), done: 1, total: 1 });
+    Ok(Installed { version, java })
+}
+
+pub fn client_jar(id: &str) -> PathBuf {
+    paths::version_dir(id).join(format!("{id}.jar"))
+}
+
+fn lib_download(a: &versions::Artifact) -> Download {
+    Download {
+        url: a.url.clone(),
+        path: paths::libraries().join(a.path.as_deref().unwrap_or_default()),
+        sha1: Some(a.sha1.clone()),
+        size: Some(a.size),
+    }
+}
+
+/// For pre-1.19 versions: the jar that holds this library's Windows DLLs.
+pub fn native_artifact(lib: &Library) -> Option<versions::Artifact> {
+    let key = lib.natives.as_ref()?.get("windows")?.replace("${arch}", "64");
+    lib.downloads.as_ref()?.classifiers.as_ref()?.get(&key).cloned()
+}
+
+/// Every jar that goes on the Java classpath, in order, ending with the game itself.
+pub fn classpath(version: &VersionJson) -> Vec<PathBuf> {
+    let mut cp: Vec<PathBuf> = version
+        .libraries
+        .iter()
+        .filter(|l| versions::rules_allow(&l.rules))
+        .filter_map(|l| l.downloads.as_ref()?.artifact.as_ref()?.path.clone())
+        .map(|p| paths::libraries().join(p))
+        .collect();
+    cp.dedup();
+    cp.push(client_jar(&version.id));
+    cp
+}
+
+async fn extract_natives(version: &VersionJson) -> Result<(), String> {
+    let jars: Vec<PathBuf> = version
+        .libraries
+        .iter()
+        .filter(|l| versions::rules_allow(&l.rules))
+        .filter_map(native_artifact)
+        .map(|a| paths::libraries().join(a.path.unwrap_or_default()))
+        .collect();
+    if jars.is_empty() {
+        return Ok(());
+    }
+    let out = paths::natives_dir(&version.id);
+    // unzipping is blocking work, so keep it off the async threads
+    tokio::task::spawn_blocking(move || {
+        std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
+        for jar in jars {
+            unzip_natives(&jar, &out)?;
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn unzip_natives(jar: &Path, out: &Path) -> Result<(), String> {
+    let file = std::fs::File::open(jar).map_err(|e| e.to_string())?;
+    let mut zip = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
+    for i in 0..zip.len() {
+        let mut entry = zip.by_index(i).map_err(|e| e.to_string())?;
+        let Some(name) = entry.enclosed_name() else { continue };
+        if entry.is_dir() || name.starts_with("META-INF") {
+            continue;
+        }
+        let dest = out.join(name.file_name().unwrap_or_default());
+        if dest.exists() {
+            continue;
+        }
+        let mut f = std::fs::File::create(&dest).map_err(|e| e.to_string())?;
+        std::io::copy(&mut entry, &mut f).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[derive(Deserialize)]
+struct AssetIndex {
+    objects: HashMap<String, AssetObject>,
+}
+
+#[derive(Deserialize)]
+struct AssetObject {
+    hash: String,
+    size: u64,
+}
+
+async fn install_assets(version: &VersionJson, progress: &(dyn Fn(usize, usize) + Send + Sync)) -> Result<(), String> {
+    let idx = &version.asset_index;
+    let index_path = paths::assets().join("indexes").join(format!("{}.json", idx.id));
+    net::fetch_all(
+        vec![Download { url: idx.url.clone(), path: index_path.clone(), sha1: Some(idx.sha1.clone()), size: Some(idx.size) }],
+        &|_, _| {},
+    )
+    .await?;
+
+    let text = tokio::fs::read_to_string(&index_path).await.map_err(|e| e.to_string())?;
+    let index: AssetIndex = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+
+    let files = index
+        .objects
+        .into_values()
+        .map(|o| {
+            let prefix = &o.hash[..2];
+            Download {
+                url: format!("https://resources.download.minecraft.net/{prefix}/{}", o.hash),
+                path: paths::assets().join("objects").join(prefix).join(&o.hash),
+                sha1: Some(o.hash.clone()),
+                size: Some(o.size),
+            }
+        })
+        .collect();
+    net::fetch_all(files, progress).await
+}
+
+/// Download Mojang's own Java build for this version and return the path to `javaw.exe`.
+async fn install_java(component: &str, progress: &(dyn Fn(usize, usize) + Send + Sync)) -> Result<PathBuf, String> {
+    let root = paths::runtime().join(component);
+    let javaw = root.join("bin").join("javaw.exe");
+
+    let all: Value = net::get_json(JAVA_RUNTIMES_URL).await?;
+    let manifest_url = all["windows-x64"][component][0]["manifest"]["url"]
+        .as_str()
+        .ok_or_else(|| format!("Mojang has no Java runtime called {component}"))?;
+    let manifest: Value = net::get_json(manifest_url).await?;
+
+    let files = manifest["files"]
+        .as_object()
+        .ok_or("bad Java manifest")?
+        .iter()
+        .filter(|(_, f)| f["type"] == "file")
+        .filter_map(|(rel, f)| {
+            let raw = &f["downloads"]["raw"];
+            Some(Download {
+                url: raw["url"].as_str()?.to_string(),
+                path: root.join(rel),
+                sha1: raw["sha1"].as_str().map(String::from),
+                size: raw["size"].as_u64(),
+            })
+        })
+        .collect();
+    net::fetch_all(files, progress).await?;
+
+    if !javaw.exists() {
+        return Err(format!("Java download finished but {} is missing", javaw.display()));
+    }
+    Ok(javaw)
+}
