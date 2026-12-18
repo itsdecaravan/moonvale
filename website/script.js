@@ -48,11 +48,12 @@
   }
   const start = () => { if (!frame) frame = requestAnimationFrame(tick); };
 
-  hero.addEventListener("pointermove", (e) => {
-    const r = hero.getBoundingClientRect();
+  // Only while the mouse is over the screenshot itself.
+  shot.addEventListener("pointermove", (e) => {
+    const r = shot.getBoundingClientRect();
     targetX = (e.clientX - r.left) / r.width * 2 - 1;  // -1 … 1
     targetY = (e.clientY - r.top) / r.height * 2 - 1;
     start();
   });
-  hero.addEventListener("pointerleave", () => { targetX = 0; targetY = 0; start(); });
+  shot.addEventListener("pointerleave", () => { targetX = 0; targetY = 0; start(); });
 })();
