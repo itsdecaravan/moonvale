@@ -17,6 +17,11 @@ pub struct Account {
 }
 
 impl Account {
+    /// A signed-in Microsoft account. The token goes only onto the game's command line.
+    pub fn microsoft(profile: crate::auth::Profile, access_token: String) -> Self {
+        Account { username: profile.name, uuid: profile.uuid, access_token, user_type: "msa".into() }
+    }
+
     /// Offline account. Uses the same UUID formula as vanilla Minecraft so worlds keep your data.
     pub fn offline(username: &str) -> Self {
         let mut hash: [u8; 16] = Md5::digest(format!("OfflinePlayer:{username}")).into();

@@ -1,4 +1,10 @@
+import { AccountCard } from "../components/AccountCard";
+import type { Profile } from "../lib/launcher";
+
 type Props = {
+  account: Profile | null;
+  onAccountChange: (account: Profile | null) => void;
+  offlineAllowed: boolean;
   ramMb: number;
   onRamChange: (mb: number) => void;
   username: string;
@@ -15,28 +21,40 @@ export function Settings(p: Props) {
     <div className="max-w-xl space-y-4">
       <h1 className="text-2xl font-bold text-moon-50">Settings</h1>
 
-      <div className={card}>
-        <label htmlFor="username" className="font-semibold text-moon-50">
-          Offline username
-        </label>
-        <input
-          id="username"
-          value={p.username}
-          maxLength={16}
-          onChange={(e) => p.onUsernameChange(e.target.value)}
-          className="mt-3 w-full rounded-lg border border-white/10 bg-night-900 px-3 py-2 text-moon-100 outline-none focus:border-glow-400"
-        />
-        <p className={"mt-2 text-sm " + (validName(p.username) ? "text-moon-100/50" : "text-red-300")}>
-          3–16 letters, numbers or _. Used until Microsoft sign-in is added.
-        </p>
-      </div>
+      <AccountCard account={p.account} onChange={p.onAccountChange} />
+
+      {p.offlineAllowed && !p.account && (
+        <div className={card}>
+          <label htmlFor="username" className="font-semibold text-moon-50">
+            Offline username (dev)
+          </label>
+          <input
+            id="username"
+            value={p.username}
+            maxLength={16}
+            onChange={(e) => p.onUsernameChange(e.target.value)}
+            className="mt-3 w-full rounded-lg border border-white/10 bg-night-900 px-3 py-2 text-moon-100 outline-none focus:border-glow-400"
+          />
+          <p
+            className={
+              "mt-2 text-sm " +
+              (validName(p.username) ? "text-moon-100/50" : "text-red-300")
+            }
+          >
+            3–16 letters, numbers or _. Development builds only — release builds
+            require Microsoft sign-in.
+          </p>
+        </div>
+      )}
 
       <div className={card}>
         <div className="flex items-baseline justify-between">
           <label htmlFor="ram" className="font-semibold text-moon-50">
             Memory (RAM)
           </label>
-          <span className="font-mono text-glow-200">{(p.ramMb / 1024).toFixed(1)} GB</span>
+          <span className="font-mono text-glow-200">
+            {(p.ramMb / 1024).toFixed(1)} GB
+          </span>
         </div>
         <input
           id="ram"
@@ -49,15 +67,19 @@ export function Settings(p: Props) {
           className="mt-4 w-full accent-glow-300"
         />
         <p className="mt-2 text-sm text-moon-100/50">
-          4 GB is plenty for vanilla. Big modpacks may want 6–8 GB. Moonvale adds tuned garbage-collector flags
-          automatically to cut lag spikes.
+          4 GB is plenty for vanilla. Big modpacks may want 6–8 GB. Moonvale
+          adds tuned garbage-collector flags automatically to cut lag spikes.
         </p>
       </div>
 
-      <label className={card + " flex cursor-pointer items-center justify-between"}>
+      <label
+        className={card + " flex cursor-pointer items-center justify-between"}
+      >
         <span>
           <span className="font-semibold text-moon-50">Show snapshots</span>
-          <span className="block text-sm text-moon-100/50">Unstable test versions from Mojang</span>
+          <span className="block text-sm text-moon-100/50">
+            Unstable test versions from Mojang
+          </span>
         </span>
         <input
           type="checkbox"

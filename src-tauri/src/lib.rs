@@ -4,6 +4,7 @@
 // Each `#[tauri::command]` function can be called from React via `invoke("name", args)`.
 // The typed wrappers for them are in `src/lib/launcher.ts`.
 
+pub mod auth;
 pub mod install;
 pub mod launch;
 pub mod net;
@@ -38,10 +39,6 @@ async fn launch_game(app: tauri::AppHandle, options: LaunchOptions) -> Result<St
     if options.ram_mb < 1024 {
         return Err("Give Minecraft at least 1 GB of RAM".into());
     }
-    let name = options.username.trim();
-    if !(3..=16).contains(&name.len()) || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
-        return Err("Username must be 3–16 letters, numbers or _".into());
-    }
     if BUSY.swap(true, Ordering::SeqCst) {
         return Err("Already launching".into());
     }
@@ -58,8 +55,8 @@ async fn launch_game(app: tauri::AppHandle, options: LaunchOptions) -> Result<St
                 let _ = app.emit("install-progress", p);
             }
         };
+        let account = pick_account(&options.username).await?;
         let installed = install::install(&options.version, &emit).await?;
-        let account = launch::Account::offline(name);
         launch::launch(&installed, &account, options.ram_mb)?;
         Ok(format!("Minecraft {} is starting", options.version))
     }
@@ -69,10 +66,82 @@ async fn launch_game(app: tauri::AppHandle, options: LaunchOptions) -> Result<St
     result
 }
 
+/// Signed in with Microsoft → that account.
+/// Not signed in → offline account, but ONLY in development builds (`npm run tauri dev`).
+/// Release builds refuse: Moonvale doesn't support playing without owning the game.
+async fn pick_account(offline_name: &str) -> Result<launch::Account, String> {
+    if let Some((profile, token)) = auth::launch_credentials().await? {
+        return Ok(launch::Account::microsoft(profile, token));
+    }
+    if !cfg!(debug_assertions) {
+        return Err("Sign in with Microsoft to play".into());
+    }
+    let name = offline_name.trim();
+    if !(3..=16).contains(&name.len()) || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        return Err("Username must be 3–16 letters, numbers or _".into());
+    }
+    Ok(launch::Account::offline(name))
+}
+
+/// Step 1 of sign-in: get the code the player types at microsoft.com/link.
+#[tauri::command]
+async fn login_start() -> Result<auth::LoginCode, String> {
+    auth::start_login().await
+}
+
+/// Step 2: wait for the player to finish on Microsoft's site. Returns name + UUID only.
+#[tauri::command]
+async fn login_finish() -> Result<auth::Profile, String> {
+    auth::finish_login().await
+}
+
+#[tauri::command]
+fn login_cancel() {
+    auth::cancel_login();
+}
+
+/// Opens microsoft.com/link in the player's browser. The address is fixed in Rust,
+/// so the UI can't use this to open anything else.
+#[tauri::command]
+fn open_login_page() -> Result<(), String> {
+    std::process::Command::new("explorer")
+        .arg(auth::LOGIN_PAGE)
+        .spawn()
+        .map(|_| ())
+        .map_err(|_| "Couldn't open your browser".to_string())
+}
+
+/// Who is signed in (restores the saved sign-in on startup). `None` = nobody.
+#[tauri::command]
+async fn get_account() -> Result<Option<auth::Profile>, String> {
+    auth::current_profile().await
+}
+
+#[tauri::command]
+fn logout() {
+    auth::logout();
+}
+
+/// True in `npm run tauri dev`, where offline play is allowed for testing.
+#[tauri::command]
+fn offline_allowed() -> bool {
+    cfg!(debug_assertions)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![get_versions, launch_game])
+        .invoke_handler(tauri::generate_handler![
+            get_versions,
+            launch_game,
+            login_start,
+            login_finish,
+            login_cancel,
+            open_login_page,
+            get_account,
+            logout,
+            offline_allowed
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

@@ -31,6 +31,8 @@ md-5 = "0.10"
 hex = "0.4"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 dirs = "6"
+# Windows Credential Manager: where the Microsoft refresh token is kept (encrypted by Windows)
+keyring = { version = "3", features = ["windows-native"] }
 
 # Optimize dependencies (hashing, zip, networking) even in dev builds.
 # Unoptimized SHA-1 is ~20x slower and makes every launch crawl during development.

@@ -4,7 +4,16 @@ import { PlayBar } from "./components/PlayBar";
 import { Home } from "./pages/Home";
 import { Settings } from "./pages/Settings";
 import { ComingSoon } from "./pages/ComingSoon";
-import { getVersions, launchGame, onProgress, type GameVersion, type Progress } from "./lib/launcher";
+import {
+  getAccount,
+  getVersions,
+  launchGame,
+  offlineAllowed as fetchOfflineAllowed,
+  onProgress,
+  type GameVersion,
+  type Profile,
+  type Progress,
+} from "./lib/launcher";
 
 /** useState that remembers its value between launches (in localStorage). */
 function useStored<T>(key: string, initial: T) {
@@ -31,6 +40,16 @@ export default function App() {
   const [launching, setLaunching] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [status, setStatus] = useState("Loading versions…");
+  const [account, setAccount] = useState<Profile | null>(null);
+  const [offlineAllowed, setOfflineAllowed] = useState(false);
+
+  // Restore the saved Microsoft sign-in (if any) when the launcher opens.
+  useEffect(() => {
+    fetchOfflineAllowed().then(setOfflineAllowed);
+    getAccount()
+      .then(setAccount)
+      .catch((e) => setStatus(String(e)));
+  }, []);
 
   useEffect(() => {
     getVersions(showSnapshots)
@@ -69,6 +88,9 @@ export default function App() {
           {page === "home" && <Home />}
           {page === "settings" && (
             <Settings
+              account={account}
+              onAccountChange={setAccount}
+              offlineAllowed={offlineAllowed}
               ramMb={ramMb}
               onRamChange={setRamMb}
               username={username}
@@ -85,7 +107,9 @@ export default function App() {
           )}
         </main>
         <PlayBar
-          username={username}
+          username={account?.name ?? (offlineAllowed ? username : "Sign in")}
+          signedIn={account !== null}
+          onAccountClick={() => setPage("settings")}
           versions={versions}
           selected={selected}
           onSelect={setSelected}

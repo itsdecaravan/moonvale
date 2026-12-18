@@ -2,6 +2,8 @@ import type { GameVersion, Progress } from "../lib/launcher";
 
 type Props = {
   username: string;
+  signedIn: boolean;
+  onAccountClick: () => void;
   versions: GameVersion[];
   selected: string;
   onSelect: (id: string) => void;
@@ -11,7 +13,7 @@ type Props = {
   progress: Progress | null;
 };
 
-export function PlayBar({ username, versions, selected, onSelect, onPlay, launching, status, progress }: Props) {
+export function PlayBar({ username, signedIn, onAccountClick, versions, selected, onSelect, onPlay, launching, status, progress }: Props) {
   const pct = progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : null;
 
   return (
@@ -26,15 +28,19 @@ export function PlayBar({ username, versions, selected, onSelect, onPlay, launch
       )}
 
       <div className="flex items-center gap-4 px-6 py-4">
-        <div className="flex items-center gap-3">
+        <button
+          onClick={onAccountClick}
+          title={signedIn ? "Account settings" : "Sign in"}
+          className="flex items-center gap-3 rounded-lg p-1 pr-3 text-left transition hover:bg-white/5"
+        >
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-night-700 text-lg font-bold text-glow-200">
             {username.charAt(0).toUpperCase() || "?"}
           </div>
           <div>
             <div className="text-sm font-semibold text-moon-50">{username}</div>
-            <div className="text-xs text-moon-100/50">Offline mode</div>
+            <div className="text-xs text-moon-100/50">{signedIn ? "Microsoft account" : "Not signed in"}</div>
           </div>
-        </div>
+        </button>
 
         <div className="mx-4 min-w-0 flex-1 truncate text-sm text-moon-100/60">
           {launching && progress ? (
