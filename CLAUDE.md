@@ -14,8 +14,8 @@ Minecraft: Java Edition launcher ("Moonvale Client") built by two friends. Stack
 - Commands that can fail return `Result<T, String>`.
 
 ## Style
-- Colours come from the `@theme` block in `src/index.css` (night / dusk / glow / moon). Don't hard-code hex values in components (the Hero SVG is the one exception).
-- Dark theme only. Purple/navy, moonlit lavender accents.
+- Colours come from the `@theme` block in `src/index.css` (night / moss / lantern / moon). Don't hard-code hex values in components (the Hero SVG is the one exception).
+- Dark theme only. "Forest night": dark pine greens, moonlight cream text, lantern-amber accents. Flat colours: no glows, no gradient buttons.
 - Components in `src/components/`, full screens in `src/pages/`.
 
 ## Hard rules

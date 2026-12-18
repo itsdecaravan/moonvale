@@ -27,13 +27,13 @@ export function Hero() {
       <svg viewBox={`0 0 960 ${H}`} preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full">
         <defs>
           <linearGradient id="hero-sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#0a0f2c" />
-            <stop offset="0.6" stopColor="#241a5e" />
-            <stop offset="1" stopColor="#5b3a9e" />
+            <stop offset="0" stopColor="#0f1714" />
+            <stop offset="0.6" stopColor="#1a2a22" />
+            <stop offset="1" stopColor="#2c4537" />
           </linearGradient>
           <radialGradient id="hero-glow">
-            <stop offset="0" stopColor="#c9b8ff" stopOpacity="0.45" />
-            <stop offset="1" stopColor="#9f87ff" stopOpacity="0" />
+            <stop offset="0" stopColor="#f7f2e6" stopOpacity="0.16" />
+            <stop offset="1" stopColor="#f7f2e6" stopOpacity="0" />
           </radialGradient>
           <mask id="hero-crescent">
             <rect width="960" height={H} fill="#000" />
@@ -46,17 +46,17 @@ export function Hero() {
           <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 2 : 1.3} fill="#fff" opacity={0.5 + (i % 4) * 0.12} />
         ))}
         <circle cx="720" cy="110" r="140" fill="url(#hero-glow)" />
-        <rect width="960" height={H} fill="#fffaf0" mask="url(#hero-crescent)" />
-        <polygon points={skyline(back)} fill="#2b1f66" />
-        <polygon points={skyline(front)} fill="#160f3d" />
+        <rect width="960" height={H} fill="#f7f2e6" mask="url(#hero-crescent)" />
+        <polygon points={skyline(back)} fill="#1f2d26" />
+        <polygon points={skyline(front)} fill="#131c18" />
         {front.map((h, i) => (
-          <rect key={i} x={i * B} y={H - h * step} width={B} height="5" fill="#9f87ff" />
+          <rect key={i} x={i * B} y={H - h * step} width={B} height="5" fill="#7fa88f" />
         ))}
       </svg>
 
       <div className="relative flex h-full flex-col justify-center px-10 pb-16">
-        <div className="text-sm font-semibold uppercase tracking-[0.3em] text-glow-200/80">Welcome back</div>
-        <h1 className="mt-2 text-5xl font-extrabold text-moon-50 drop-shadow-lg">Moonvale</h1>
+        <div className="text-sm font-semibold uppercase tracking-[0.3em] text-lantern-200/80">Welcome back</div>
+        <h1 className="mt-2 text-5xl font-extrabold text-moon-50">Moonvale</h1>
         <p className="mt-3 max-w-sm text-moon-100/70">
           A fast, lightweight Minecraft client. Pick a version below and press Play.
         </p>

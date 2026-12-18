@@ -17,9 +17,9 @@ export function Home() {
           {news.map((n) => (
             <article
               key={n.title}
-              className="rounded-xl bg-night-800/70 p-5 ring-1 ring-white/5 transition hover:ring-glow-400/40"
+              className="rounded-xl bg-night-800/70 p-5 ring-1 ring-white/5 transition hover:ring-lantern-400/40"
             >
-              <span className="rounded-md bg-glow-400/20 px-2 py-0.5 text-xs font-semibold text-glow-200">{n.tag}</span>
+              <span className="rounded-md bg-lantern-400/20 px-2 py-0.5 text-xs font-semibold text-lantern-200">{n.tag}</span>
               <h3 className="mt-3 font-bold text-moon-50">{n.title}</h3>
               <p className="mt-1 text-sm text-moon-100/60">{n.body}</p>
             </article>

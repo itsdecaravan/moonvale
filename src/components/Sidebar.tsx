@@ -13,10 +13,10 @@ export function Sidebar({ page, onNavigate }: { page: Page; onNavigate: (p: Page
   return (
     <aside className="flex w-56 shrink-0 flex-col border-r border-white/5 bg-night-900/80 px-3 py-5">
       <div className="mb-8 flex items-center gap-3 px-2">
-        <img src={icon} alt="" className="h-10 w-10 rounded-xl shadow-lg shadow-glow-400/20" />
+        <img src={icon} alt="" className="h-10 w-10 rounded-xl" />
         <div>
           <div className="text-lg font-bold tracking-wide text-moon-50">Moonvale</div>
-          <div className="text-xs text-glow-300/70">Client</div>
+          <div className="text-xs text-lantern-300/70">Client</div>
         </div>
       </div>
 
@@ -30,7 +30,7 @@ export function Sidebar({ page, onNavigate }: { page: Page; onNavigate: (p: Page
               className={
                 "flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " +
                 (active
-                  ? "bg-glow-400/20 text-moon-50 ring-1 ring-glow-400/40"
+                  ? "bg-lantern-400/20 text-moon-50 ring-1 ring-lantern-400/40"
                   : "text-moon-100/60 hover:bg-white/5 hover:text-moon-100")
               }
             >

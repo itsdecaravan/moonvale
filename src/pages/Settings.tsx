@@ -35,7 +35,7 @@ export function Settings(p: Props) {
             value={p.username}
             maxLength={16}
             onChange={(e) => p.onUsernameChange(e.target.value)}
-            className="mt-3 w-full rounded-lg border border-white/10 bg-night-900 px-3 py-2 text-moon-100 outline-none focus:border-glow-400"
+            className="mt-3 w-full rounded-lg border border-white/10 bg-night-900 px-3 py-2 text-moon-100 outline-none focus:border-lantern-400"
           />
           <p
             className={
@@ -54,7 +54,7 @@ export function Settings(p: Props) {
           <label htmlFor="ram" className="font-semibold text-moon-50">
             Memory (RAM)
           </label>
-          <span className="font-mono text-glow-200">
+          <span className="font-mono text-lantern-200">
             {(p.ramMb / 1024).toFixed(1)} GB
           </span>
         </div>
@@ -66,7 +66,7 @@ export function Settings(p: Props) {
           step={512}
           value={p.ramMb}
           onChange={(e) => p.onRamChange(Number(e.target.value))}
-          className="mt-4 w-full accent-glow-300"
+          className="mt-4 w-full accent-lantern-300"
         />
         <p className="mt-2 text-sm text-moon-100/50">
           4 GB is plenty for vanilla. Big modpacks may want 6–8 GB. Moonvale
@@ -86,7 +86,7 @@ export function Settings(p: Props) {
           type="checkbox"
           checked={p.fpsBoost}
           onChange={(e) => p.onFpsBoostChange(e.target.checked)}
-          className="h-5 w-5 shrink-0 accent-glow-300"
+          className="h-5 w-5 shrink-0 accent-lantern-300"
         />
       </label>
 
@@ -103,7 +103,7 @@ export function Settings(p: Props) {
           type="checkbox"
           checked={p.showSnapshots}
           onChange={(e) => p.onShowSnapshotsChange(e.target.checked)}
-          className="h-5 w-5 accent-glow-300"
+          className="h-5 w-5 accent-lantern-300"
         />
       </label>
     </div>

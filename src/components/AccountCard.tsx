@@ -71,10 +71,10 @@ export function AccountCard({ account, onChange }: Props) {
       {code ? (
         <div className="mt-3 space-y-3">
           <p className="text-sm text-moon-100/70">
-            Your browser opened <span className="text-glow-200">microsoft.com/link</span>. Enter this code there
+            Your browser opened <span className="text-lantern-200">microsoft.com/link</span>. Enter this code there
             {copied ? " (it's already copied)" : ""}:
           </p>
-          <div className="rounded-lg bg-night-900 py-3 text-center font-mono text-3xl font-bold tracking-[0.3em] text-glow-200 select-all">
+          <div className="rounded-lg bg-night-900 py-3 text-center font-mono text-3xl font-bold tracking-[0.3em] text-lantern-200 select-all">
             {code.userCode}
           </div>
           <div className="flex items-center gap-3">
@@ -95,7 +95,7 @@ export function AccountCard({ account, onChange }: Props) {
           <button
             onClick={signIn}
             disabled={busy}
-            className={button + " mt-4 bg-gradient-to-b from-glow-300 to-glow-400 text-night-950"}
+            className={button + " mt-4 bg-lantern-300 hover:bg-lantern-200 text-night-950"}
           >
             {busy ? "Starting…" : "Sign in with Microsoft"}
           </button>

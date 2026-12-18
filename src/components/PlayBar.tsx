@@ -23,7 +23,7 @@ export function PlayBar({ username, signedIn, fpsBoost, onFpsBoostChange, onAcco
       {launching && (
         <div className="absolute inset-x-0 top-0 h-1 bg-night-700">
           <div
-            className="h-full bg-gradient-to-r from-glow-400 to-glow-200 transition-[width] duration-200"
+            className="h-full bg-lantern-300 transition-[width] duration-200"
             style={{ width: `${pct ?? 5}%` }}
           />
         </div>
@@ -35,7 +35,7 @@ export function PlayBar({ username, signedIn, fpsBoost, onFpsBoostChange, onAcco
           title={signedIn ? "Account settings" : "Sign in"}
           className="flex items-center gap-3 rounded-lg p-1 pr-3 text-left transition hover:bg-white/5"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-night-700 text-lg font-bold text-glow-200">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-night-700 text-lg font-bold text-lantern-200">
             {username.charAt(0).toUpperCase() || "?"}
           </div>
           <div>
@@ -49,7 +49,7 @@ export function PlayBar({ username, signedIn, fpsBoost, onFpsBoostChange, onAcco
             <>
               {progress.stage}
               {pct !== null && (
-                <span className="ml-2 font-mono text-glow-200">
+                <span className="ml-2 font-mono text-lantern-200">
                   {progress.done}/{progress.total} · {pct}%
                 </span>
               )}
@@ -66,7 +66,7 @@ export function PlayBar({ username, signedIn, fpsBoost, onFpsBoostChange, onAcco
           className={
             "rounded-lg border px-3 py-2.5 text-sm font-semibold transition " +
             (fpsBoost
-              ? "border-glow-400/60 bg-glow-400/15 text-glow-200"
+              ? "border-lantern-400/60 bg-lantern-400/15 text-lantern-200"
               : "border-white/10 bg-night-800 text-moon-100/50 hover:text-moon-100")
           }
         >
@@ -77,7 +77,7 @@ export function PlayBar({ username, signedIn, fpsBoost, onFpsBoostChange, onAcco
           value={selected}
           onChange={(e) => onSelect(e.target.value)}
           disabled={launching}
-          className="max-w-40 rounded-lg border border-white/10 bg-night-800 px-3 py-2.5 text-sm text-moon-100 outline-none focus:border-glow-400"
+          className="max-w-40 rounded-lg border border-white/10 bg-night-800 px-3 py-2.5 text-sm text-moon-100 outline-none focus:border-lantern-400"
         >
           {versions.map((v) => (
             <option key={v.id} value={v.id}>
@@ -90,7 +90,7 @@ export function PlayBar({ username, signedIn, fpsBoost, onFpsBoostChange, onAcco
         <button
           onClick={onPlay}
           disabled={launching || !selected}
-          className="rounded-xl bg-gradient-to-b from-glow-300 to-glow-400 px-12 py-3 text-lg font-extrabold tracking-wider text-night-950 shadow-lg shadow-glow-400/30 transition hover:brightness-110 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
+          className="rounded-xl bg-lantern-300 hover:bg-lantern-200 px-12 py-3 text-lg font-extrabold tracking-wider text-night-950 transition hover:brightness-110 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
         >
           {launching ? "LAUNCHING…" : "PLAY"}
         </button>

@@ -1,18 +1,19 @@
 @import "tailwindcss";
 
-/* Moonvale colour palette — matches the Discord icon */
+/* Moonvale colour palette */
 @theme {
-  --color-night-950: #070a1f;
-  --color-night-900: #0a0f2c;
-  --color-night-800: #160f3d;
-  --color-night-700: #241a5e;
-  --color-night-600: #2b1f66;
-  --color-dusk-500: #5b3a9e;
-  --color-glow-400: #7d62d6;
-  --color-glow-300: #9f87ff;
-  --color-glow-200: #c9b8ff;
-  --color-moon-100: #e6dcff;
-  --color-moon-50: #fffaf0;
+  /* forest night: dark pine greens, moonlight cream, lantern amber */
+  --color-night-950: #0b120f;
+  --color-night-900: #0f1714;
+  --color-night-800: #17221d;
+  --color-night-700: #1f2d26;
+  --color-night-600: #2a3b32;
+  --color-moss-500: #7fa88f;
+  --color-lantern-400: #c98a35;
+  --color-lantern-300: #e0a34a;
+  --color-lantern-200: #f0c987;
+  --color-moon-100: #ece6d6;
+  --color-moon-50: #f7f2e6;
 
   --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
 }
