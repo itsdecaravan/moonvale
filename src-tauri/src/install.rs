@@ -28,9 +28,11 @@ pub struct Installed {
     pub java: PathBuf,
     /// FPS boost: names of the performance mods that will load. `None` = plain vanilla.
     pub mods: Option<Vec<String>>,
+    /// true = the Moonvale cosmetics mod is loaded
+    pub cosmetics: bool,
 }
 
-pub async fn install(id: &str, fps_boost: bool, on_progress: OnProgress<'_>) -> Result<Installed, String> {
+pub async fn install(id: &str, fps_boost: bool, with_cosmetics: bool, on_progress: OnProgress<'_>) -> Result<Installed, String> {
     let report = |stage: &str| {
         let stage = stage.to_string();
         move |done: usize, total: usize| on_progress(Progress { stage: stage.clone(), done, total })
@@ -39,12 +41,17 @@ pub async fn install(id: &str, fps_boost: bool, on_progress: OnProgress<'_>) -> 
     on_progress(Progress { stage: "Reading version info".into(), done: 0, total: 0 });
     let mut version = versions::load(id).await?;
 
-    // 0. FPS boost: switch to Fabric + performance mods (falls back to vanilla if Fabric can't run this version)
-    let mods = if fps_boost {
-        crate::fabric::apply(&mut version, &report("Downloading performance mods")).await?
+    // 0. FPS boost and/or cosmetics: switch to Fabric (falls back to vanilla if Fabric can't run this version)
+    // A problem with the cosmetics mod (e.g. its file is locked by a game that's still open)
+    // must never stop the game from starting: just play without cosmetics then.
+    let cosmetics = if with_cosmetics { crate::moonvale::cosmetics_mod(&version.id).unwrap_or(None) } else { None };
+    let has_cosmetics = cosmetics.is_some();
+    let mods = if fps_boost || has_cosmetics {
+        crate::fabric::apply(&mut version, fps_boost, cosmetics, &report("Downloading performance mods")).await?
     } else {
         None
     };
+    let has_cosmetics = has_cosmetics && mods.is_some();
 
     // 1. client jar + libraries
     let mut files = vec![Download {
@@ -78,7 +85,7 @@ pub async fn install(id: &str, fps_boost: bool, on_progress: OnProgress<'_>) -> 
     let java = install_java(&component, &report("Downloading Java")).await?;
 
     on_progress(Progress { stage: "Ready".into(), done: 1, total: 1 });
-    Ok(Installed { version, java, mods })
+    Ok(Installed { version, java, mods, cosmetics: has_cosmetics })
 }
 
 pub fn client_jar(id: &str) -> PathBuf {

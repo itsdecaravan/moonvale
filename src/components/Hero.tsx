@@ -1,4 +1,5 @@
 // The banner at the top of the home page: the Moonvale scene (moon over a blocky valley).
+// Colours come from the theme variables, so the scene changes with the theme.
 
 const B = 40; // block width
 const back = [7, 6, 6, 5, 5, 4, 4, 3, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 6, 6, 5, 5, 6, 7];
@@ -27,13 +28,13 @@ export function Hero() {
       <svg viewBox={`0 0 960 ${H}`} preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full">
         <defs>
           <linearGradient id="hero-sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#0f1714" />
-            <stop offset="0.6" stopColor="#1a2a22" />
-            <stop offset="1" stopColor="#2c4537" />
+            <stop offset="0" style={{ stopColor: "var(--color-night-900)" }} />
+            <stop offset="0.6" style={{ stopColor: "var(--color-night-800)" }} />
+            <stop offset="1" style={{ stopColor: "var(--color-night-600)" }} />
           </linearGradient>
           <radialGradient id="hero-glow">
-            <stop offset="0" stopColor="#f7f2e6" stopOpacity="0.16" />
-            <stop offset="1" stopColor="#f7f2e6" stopOpacity="0" />
+            <stop offset="0" stopOpacity="0.16" style={{ stopColor: "var(--color-moon-50)" }} />
+            <stop offset="1" stopOpacity="0" style={{ stopColor: "var(--color-moon-50)" }} />
           </radialGradient>
           <mask id="hero-crescent">
             <rect width="960" height={H} fill="#000" />
@@ -43,14 +44,14 @@ export function Hero() {
         </defs>
         <rect width="960" height={H} fill="url(#hero-sky)" />
         {stars.map(([x, y], i) => (
-          <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 2 : 1.3} fill="#fff" opacity={0.5 + (i % 4) * 0.12} />
+          <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 2 : 1.3} style={{ fill: "var(--color-moon-50)" }} opacity={0.5 + (i % 4) * 0.12} />
         ))}
         <circle cx="720" cy="110" r="140" fill="url(#hero-glow)" />
-        <rect width="960" height={H} fill="#f7f2e6" mask="url(#hero-crescent)" />
-        <polygon points={skyline(back)} fill="#1f2d26" />
-        <polygon points={skyline(front)} fill="#131c18" />
+        <rect width="960" height={H} style={{ fill: "var(--color-moon-50)" }} mask="url(#hero-crescent)" />
+        <polygon points={skyline(back)} style={{ fill: "var(--color-night-700)" }} />
+        <polygon points={skyline(front)} style={{ fill: "var(--color-night-900)" }} />
         {front.map((h, i) => (
-          <rect key={i} x={i * B} y={H - h * step} width={B} height="5" fill="#7fa88f" />
+          <rect key={i} x={i * B} y={H - h * step} width={B} height="5" style={{ fill: "var(--color-moss-500)" }} />
         ))}
       </svg>
 

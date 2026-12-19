@@ -92,7 +92,7 @@ fn fill(template: &str, vars: &HashMap<&str, String>) -> String {
     s
 }
 
-pub fn launch(installed: &Installed, account: &Account, ram_mb: u32) -> Result<u32, String> {
+pub fn launch(installed: &Installed, account: &Account, ram_mb: u32) -> Result<std::process::Child, String> {
     let v = &installed.version;
     let game_dir = paths::game();
     let natives = paths::natives_dir(&v.id);
@@ -158,5 +158,5 @@ pub fn launch(installed: &Installed, account: &Account, ram_mb: u32) -> Result<u
         .stderr(Stdio::from(log_err))
         .spawn()
         .map_err(|e| format!("couldn't start Java: {e}"))?;
-    Ok(child.id())
+    Ok(child)
 }

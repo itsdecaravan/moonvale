@@ -31,3 +31,76 @@ body {
   user-select: none; /* feels like an app, not a web page */
   overflow: hidden;
 }
+
+/* Themes: the same colour names, different colours. Picked in Settings.
+   Selectors work on any element, so the theme picker can show each theme's own colours. */
+:root,
+[data-theme="forest"] {
+  --color-night-950: #0b120f;
+  --color-night-900: #0f1714;
+  --color-night-800: #17221d;
+  --color-night-700: #1f2d26;
+  --color-night-600: #2a3b32;
+  --color-moss-500: #7fa88f;
+  --color-lantern-400: #c98a35;
+  --color-lantern-300: #e0a34a;
+  --color-lantern-200: #f0c987;
+  --color-moon-100: #ece6d6;
+  --color-moon-50: #f7f2e6;
+}
+
+[data-theme="lake"] {
+  --color-night-950: #0a0f17;
+  --color-night-900: #0e1520;
+  --color-night-800: #152031;
+  --color-night-700: #1d2b40;
+  --color-night-600: #283a54;
+  --color-moss-500: #7fa3c8;
+  --color-lantern-400: #4fa3a5;
+  --color-lantern-300: #6cc3c0;
+  --color-lantern-200: #a6e0da;
+  --color-moon-100: #e3e9f2;
+  --color-moon-50: #f3f6fb;
+}
+
+[data-theme="ember"] {
+  --color-night-950: #130d0c;
+  --color-night-900: #1a1211;
+  --color-night-800: #241918;
+  --color-night-700: #302120;
+  --color-night-600: #3f2c29;
+  --color-moss-500: #c27c5a;
+  --color-lantern-400: #d9622b;
+  --color-lantern-300: #ef8143;
+  --color-lantern-200: #f7b688;
+  --color-moon-100: #f0e4da;
+  --color-moon-50: #faf2ea;
+}
+
+[data-theme="frost"] {
+  --color-night-950: #0d1013;
+  --color-night-900: #12161a;
+  --color-night-800: #1a1f25;
+  --color-night-700: #232a32;
+  --color-night-600: #2f3842;
+  --color-moss-500: #9fb4c4;
+  --color-lantern-400: #7aa7c7;
+  --color-lantern-300: #98c1de;
+  --color-lantern-200: #c4def0;
+  --color-moon-100: #e6ebef;
+  --color-moon-50: #f5f8fa;
+}
+
+[data-theme="amethyst"] {
+  --color-night-950: #100c17;
+  --color-night-900: #151020;
+  --color-night-800: #1e172d;
+  --color-night-700: #291f3d;
+  --color-night-600: #362a50;
+  --color-moss-500: #a58fd0;
+  --color-lantern-400: #b77bd6;
+  --color-lantern-300: #cf9be8;
+  --color-lantern-200: #e6c7f3;
+  --color-moon-100: #ece4f3;
+  --color-moon-50: #f8f3fb;
+}

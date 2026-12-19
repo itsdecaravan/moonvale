@@ -111,3 +111,102 @@ export async function offlineAllowed(): Promise<boolean> {
   if (!isTauri()) return true;
   return invoke<boolean>("offline_allowed");
 }
+
+// ---------- Moonvale account & cosmetics ----------
+
+export type CosmeticKind = "cape" | "hat" | "wings";
+
+export type OwnedCosmetic = {
+  id: number;
+  kind: CosmeticKind;
+  name: string;
+  version: string;
+  source: "shop" | "gift";
+  equipped: boolean;
+  /** server path of the shop picture; load it with cosmeticPreview() */
+  preview: string;
+};
+
+export type MoonvaleMe = {
+  username: string;
+  coins: number;
+  minecraft: { uuid: string; name: string } | null;
+  owned: OwnedCosmetic[];
+  today_minutes: number;
+  today_coins: number;
+};
+
+export type MoonvaleStatus = {
+  /** false: this launcher has no Moonvale server address, so cosmetics are off */
+  available: boolean;
+  me: MoonvaleMe | null;
+};
+
+export type CoinUpdate = {
+  earned: number;
+  coins: number;
+  today_minutes: number;
+  today_coins: number;
+  daily_cap: number;
+};
+
+const fakeMe: MoonvaleMe = {
+  username: "enys",
+  coins: 240,
+  minecraft: { uuid: "00000000-0000-0000-0000-000000000000", name: "Steve" },
+  owned: [
+    { id: 1, kind: "cape", name: "Moonrise", version: "a", source: "shop", equipped: true, preview: "" },
+    { id: 2, kind: "hat", name: "Witch Hat", version: "a", source: "gift", equipped: false, preview: "" },
+  ],
+  today_minutes: 42,
+  today_coins: 42,
+};
+
+export async function moonvaleStatus(): Promise<MoonvaleStatus> {
+  if (!isTauri()) return { available: true, me: fakeMe };
+  return invoke<MoonvaleStatus>("moonvale_status");
+}
+
+export async function moonvaleLogin(username: string, password: string): Promise<MoonvaleStatus> {
+  if (!isTauri()) return { available: true, me: { ...fakeMe, username } };
+  return invoke<MoonvaleStatus>("moonvale_login", { username, password });
+}
+
+export async function moonvaleLogout(): Promise<void> {
+  if (isTauri()) await invoke("moonvale_logout");
+}
+
+/** id = null takes that kind of cosmetic off. Returns the updated account. */
+export async function moonvaleEquip(kind: CosmeticKind, id: number | null): Promise<MoonvaleMe> {
+  if (!isTauri()) {
+    return { ...fakeMe, owned: fakeMe.owned.map((o) => (o.kind === kind ? { ...o, equipped: o.id === id } : o)) };
+  }
+  const me = await invoke<Omit<MoonvaleMe, "username">>("moonvale_equip", { kind, id });
+  return { username: "", ...me };
+}
+
+export async function cosmeticPreview(path: string): Promise<string> {
+  if (!isTauri() || !path) return "";
+  return invoke<string>("moonvale_preview", { path });
+}
+
+/** Proves Minecraft ownership via Mojang. Returns the linked Minecraft name. */
+export async function moonvaleLink(): Promise<string> {
+  if (!isTauri()) return "Steve";
+  return invoke<string>("moonvale_link");
+}
+
+export async function openShop(): Promise<void> {
+  if (isTauri()) await invoke("open_shop");
+}
+
+export async function onCoins(cb: (c: CoinUpdate) => void): Promise<UnlistenFn> {
+  if (!isTauri()) return () => {};
+  return listen<CoinUpdate>("moonvale-coins", (e) => cb(e.payload));
+}
+
+/** Fired when the game closes, so the screen can refresh coins. */
+export async function onMoonvaleRefresh(cb: () => void): Promise<UnlistenFn> {
+  if (!isTauri()) return () => {};
+  return listen("moonvale-refresh", () => cb());
+}

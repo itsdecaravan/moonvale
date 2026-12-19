@@ -36,11 +36,15 @@ You need these once:
 src/                    React UI (what you see)
   App.tsx               Main layout + app state
   components/           Sidebar, Hero banner, Play bar
-  pages/                Home, Settings, placeholders
+  pages/                Home, Settings, Cosmetics, placeholders
   lib/launcher.ts       Typed calls into Rust (+ fake data for browser preview)
-  index.css             Tailwind + Moonvale colours
+  lib/themes.ts         The colour themes picked in Settings
+  index.css             Tailwind + Moonvale colours (one block per theme)
 src-tauri/              Rust backend (the heavy lifting)
   src/lib.rs            Commands React can call: get_versions, launch_game
+  src/moonvale.rs       Moonvale account, playtime coins, cosmetics mod
+  resources/            The built cosmetics mod (bundled into the launcher)
+mod/                    The in-game cosmetics mod (Fabric, Java), see mod/README.md
   tauri.conf.json       Window size, app name, icons
 ```
 
@@ -50,6 +54,8 @@ src-tauri/              Rust backend (the heavy lifting)
 - [ ] Real version list from Mojang's manifest
 - [ ] Download game files + Java runtime, launch in offline mode
 - [ ] Microsoft login
+- [x] Themes
+- [x] Cosmetics: capes, hats and wings bought with playtime coins (Minecraft 1.21.11)
 - [ ] Settings: Java args, game folder
 - [ ] Mods from Modrinth (Fabric)
 - [ ] Installer + auto-updates

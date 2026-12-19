@@ -1,19 +1,21 @@
-import icon from "../assets/moonvale-icon.png";
+import { Icon, type IconName } from "./Icon";
+import { Logo } from "./Logo";
 
-export type Page = "home" | "versions" | "mods" | "settings";
+export type Page = "home" | "versions" | "mods" | "cosmetics" | "settings";
 
-const items: { id: Page; label: string; glyph: string }[] = [
-  { id: "home", label: "Home", glyph: "☾" },
-  { id: "versions", label: "Versions", glyph: "◫" },
-  { id: "mods", label: "Mods", glyph: "✦" },
-  { id: "settings", label: "Settings", glyph: "⚙" },
+const items: { id: Page; label: string; icon: IconName }[] = [
+  { id: "home", label: "Home", icon: "home" },
+  { id: "versions", label: "Versions", icon: "versions" },
+  { id: "mods", label: "Mods", icon: "mods" },
+  { id: "cosmetics", label: "Cosmetics", icon: "cosmetics" },
+  { id: "settings", label: "Settings", icon: "settings" },
 ];
 
 export function Sidebar({ page, onNavigate }: { page: Page; onNavigate: (p: Page) => void }) {
   return (
     <aside className="flex w-56 shrink-0 flex-col border-r border-white/5 bg-night-900/80 px-3 py-5">
       <div className="mb-8 flex items-center gap-3 px-2">
-        <img src={icon} alt="" className="h-10 w-10 rounded-xl" />
+        <Logo className="h-10 w-10" />
         <div>
           <div className="text-lg font-bold tracking-wide text-moon-50">Moonvale</div>
           <div className="text-xs text-lantern-300/70">Client</div>
@@ -34,7 +36,7 @@ export function Sidebar({ page, onNavigate }: { page: Page; onNavigate: (p: Page
                   : "text-moon-100/60 hover:bg-white/5 hover:text-moon-100")
               }
             >
-              <span className="w-5 text-center text-base">{item.glyph}</span>
+              <Icon name={item.icon} className={"h-[18px] w-[18px] " + (active ? "text-lantern-300" : "")} />
               {item.label}
             </button>
           );

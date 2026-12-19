@@ -1,5 +1,6 @@
 import { AccountCard } from "../components/AccountCard";
 import type { Profile } from "../lib/launcher";
+import { themes, type ThemeId } from "../lib/themes";
 
 type Props = {
   account: Profile | null;
@@ -13,6 +14,8 @@ type Props = {
   onFpsBoostChange: (v: boolean) => void;
   showSnapshots: boolean;
   onShowSnapshotsChange: (v: boolean) => void;
+  theme: ThemeId;
+  onThemeChange: (t: ThemeId) => void;
 };
 
 const card = "rounded-xl bg-night-800/70 p-5 ring-1 ring-white/5";
@@ -24,6 +27,37 @@ export function Settings(p: Props) {
       <h1 className="text-2xl font-bold text-moon-50">Settings</h1>
 
       <AccountCard account={p.account} onChange={p.onAccountChange} />
+
+      <div className={card}>
+        <div className="font-semibold text-moon-50">Theme</div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {themes.map((t) => {
+            const active = t.id === p.theme;
+            return (
+              <button
+                key={t.id}
+                onClick={() => p.onThemeChange(t.id)}
+                aria-pressed={active}
+                className={
+                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition " +
+                  (active ? "bg-lantern-400/20 ring-1 ring-lantern-400/50" : "bg-night-900 ring-1 ring-white/5 hover:ring-white/15")
+                }
+              >
+                {/* data-theme here makes the swatch use that theme's colours, not the current one */}
+                <span data-theme={t.id} className="flex shrink-0 overflow-hidden rounded-md ring-1 ring-white/10">
+                  <span className="h-7 w-3 bg-night-800" />
+                  <span className="h-7 w-3 bg-moss-500" />
+                  <span className="h-7 w-3 bg-lantern-300" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-moon-50">{t.name}</span>
+                  <span className="block truncate text-xs text-moon-100/50">{t.text}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {p.offlineAllowed && !p.account && (
         <div className={card}>

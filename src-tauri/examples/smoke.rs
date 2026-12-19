@@ -13,7 +13,7 @@ async fn main() -> Result<(), String> {
 
     let started = std::time::Instant::now();
     let last = std::sync::Mutex::new(String::new());
-    let installed = install::install(&version, fps_boost, &|p: install::Progress| {
+    let installed = install::install(&version, fps_boost, true, &|p: install::Progress| {
         // print each stage once, then every 10%
         let key = format!("{} {}", p.stage, if p.total > 0 { p.done * 10 / p.total } else { 0 });
         let mut last = last.lock().unwrap();
@@ -26,7 +26,7 @@ async fn main() -> Result<(), String> {
     println!("installed in {:.1}s, java: {}", started.elapsed().as_secs_f32(), installed.java.display());
     println!("mods: {:?}", installed.mods);
 
-    let pid = launch::launch(&installed, &launch::Account::offline(&username), 4096)?;
+    let pid = launch::launch(&installed, &launch::Account::offline(&username), 4096)?.id();
     println!("Minecraft started, pid {pid}");
     Ok(())
 }

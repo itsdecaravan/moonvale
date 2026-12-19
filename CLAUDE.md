@@ -38,6 +38,12 @@ Minecraft: Java Edition launcher ("Moonvale Client") built by two friends. Stack
 - `npm run build` — type-check + build frontend
 - `cargo check` (inside `src-tauri/`) — check Rust compiles
 
+## Cosmetics
+- The Moonvale server address is never in this repo. It comes from `~/.moonvale/moonvale-server.txt`, or from `MOONVALE_SERVER` at build time.
+- The Moonvale account token lives in keyring (`gg.moonvale.launcher` / `moonvale-account-token`) and stays in Rust.
+- The in-game mod lives in `mod/`. After changing it, rebuild it and copy the jar to `src-tauri/resources/` (see mod/README.md).
+- Themes: add a `[data-theme="…"]` block in `src/index.css` and an entry in `src/lib/themes.ts`. Components only use the theme colour names.
+
 ## Roadmap (next up first)
 1. Fetch real version list from `https://piston-meta.mojang.com/mc/game/version_manifest_v2.json`
 2. Download client jar, libraries, assets, Java runtime; launch offline

@@ -3,6 +3,7 @@ import { Sidebar, type Page } from "./components/Sidebar";
 import { PlayBar } from "./components/PlayBar";
 import { Home } from "./pages/Home";
 import { Settings } from "./pages/Settings";
+import { Cosmetics } from "./pages/Cosmetics";
 import { ComingSoon } from "./pages/ComingSoon";
 import {
   getAccount,
@@ -14,6 +15,7 @@ import {
   type Profile,
   type Progress,
 } from "./lib/launcher";
+import { isTheme, type ThemeId } from "./lib/themes";
 
 /** useState that remembers its value between launches (in localStorage). */
 function useStored<T>(key: string, initial: T) {
@@ -38,6 +40,11 @@ export default function App() {
   const [username, setUsername] = useStored("username", "Player");
   const [showSnapshots, setShowSnapshots] = useStored("showSnapshots", false);
   const [fpsBoost, setFpsBoost] = useStored("fpsBoost", true);
+  const [theme, setTheme] = useStored<ThemeId>("theme", "forest");
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = isTheme(theme) ? theme : "forest";
+  }, [theme]);
   const [launching, setLaunching] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [status, setStatus] = useState("Loading versions…");
@@ -100,8 +107,11 @@ export default function App() {
               onFpsBoostChange={setFpsBoost}
               showSnapshots={showSnapshots}
               onShowSnapshotsChange={setShowSnapshots}
+              theme={isTheme(theme) ? theme : "forest"}
+              onThemeChange={setTheme}
             />
           )}
+          {page === "cosmetics" && <Cosmetics signedInMicrosoft={account !== null} />}
           {page === "versions" && (
             <ComingSoon title="Versions" text="Install and manage Minecraft versions and Fabric profiles here." />
           )}

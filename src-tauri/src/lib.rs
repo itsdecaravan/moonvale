@@ -8,6 +8,7 @@ pub mod auth;
 pub mod fabric;
 pub mod install;
 pub mod launch;
+pub mod moonvale;
 pub mod net;
 pub mod paths;
 pub mod versions;
@@ -60,13 +61,16 @@ async fn launch_game(app: tauri::AppHandle, options: LaunchOptions) -> Result<St
             }
         };
         let account = pick_account(&options.username).await?;
-        let installed = install::install(&options.version, options.fps_boost, &emit).await?;
-        launch::launch(&installed, &account, options.ram_mb)?;
+        let installed = install::install(&options.version, options.fps_boost, true, &emit).await?;
+        let child = launch::launch(&installed, &account, options.ram_mb)?;
+        moonvale::track_game(child); // counts playtime for coins while the game is open
+        let cosmetics = if installed.cosmetics { " · cosmetics on" } else { "" };
         Ok(match (&installed.mods, options.fps_boost) {
             (Some(mods), _) if !mods.is_empty() => {
-                format!("Minecraft {} is starting with FPS boost ({})", options.version, mods.join(", "))
+                format!("Minecraft {} is starting with FPS boost ({}){cosmetics}", options.version, mods.join(", "))
             }
-            (Some(_), _) => format!("Minecraft {} is starting on Fabric (no performance mods for it yet)", options.version),
+            (Some(_), true) => format!("Minecraft {} is starting on Fabric (no performance mods for it yet){cosmetics}", options.version),
+            (Some(_), false) => format!("Minecraft {} is starting{cosmetics}", options.version),
             (None, true) => format!("Minecraft {} is starting (FPS boost needs 1.14 or newer)", options.version),
             (None, false) => format!("Minecraft {} is starting", options.version),
         })
@@ -139,9 +143,55 @@ fn offline_allowed() -> bool {
     cfg!(debug_assertions)
 }
 
+// ---------- Moonvale account & cosmetics ----------
+
+/// Is cosmetics set up, who is signed in, coins and owned cosmetics.
+#[tauri::command]
+async fn moonvale_status() -> moonvale::Status {
+    moonvale::status().await
+}
+
+#[tauri::command]
+async fn moonvale_login(username: String, password: String) -> Result<moonvale::Status, String> {
+    moonvale::login(username.trim(), &password).await
+}
+
+#[tauri::command]
+async fn moonvale_logout() {
+    moonvale::logout().await;
+}
+
+/// `id: null` takes that kind of cosmetic off.
+#[tauri::command]
+async fn moonvale_equip(kind: String, id: Option<i64>) -> Result<serde_json::Value, String> {
+    moonvale::equip(&kind, id).await
+}
+
+#[tauri::command]
+async fn moonvale_preview(path: String) -> Result<String, String> {
+    moonvale::preview(&path).await
+}
+
+/// Links the signed-in Microsoft account's Minecraft profile. Returns the Minecraft name.
+#[tauri::command]
+async fn moonvale_link() -> Result<String, String> {
+    moonvale::link_minecraft().await
+}
+
+/// Opens the Moonvale shop in the browser (address from the launcher's own config, never from the UI).
+#[tauri::command]
+fn open_shop() -> Result<(), String> {
+    let url = format!("{}/shop", moonvale::server().ok_or("Cosmetics aren't set up in this launcher")?);
+    std::process::Command::new("explorer").arg(url).spawn().map(|_| ()).map_err(|_| "Couldn't open your browser".to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            moonvale::start_heartbeat(app.handle().clone());
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             get_versions,
             launch_game,
@@ -151,7 +201,14 @@ pub fn run() {
             open_login_page,
             get_account,
             logout,
-            offline_allowed
+            offline_allowed,
+            moonvale_status,
+            moonvale_login,
+            moonvale_logout,
+            moonvale_equip,
+            moonvale_preview,
+            moonvale_link,
+            open_shop
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

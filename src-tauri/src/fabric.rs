@@ -82,6 +82,8 @@ struct ModrinthHashes {
 /// (then the game simply starts without the boost).
 pub async fn apply(
     version: &mut VersionJson,
+    performance: bool,
+    extra: Option<(PathBuf, String)>,
     progress: &(dyn Fn(usize, usize) + Send + Sync),
 ) -> Result<Option<Vec<String>>, String> {
     let Some(profile) = loader_profile(&version.id).await? else { return Ok(None) };
@@ -123,10 +125,22 @@ pub async fn apply(
     args.jvm.extend(profile.arguments.jvm);
     args.game.extend(profile.arguments.game);
 
-    // 3. Performance mods
-    let mods_dir = paths::safe_join(&paths::root().join("mods"), &version.id)?;
-    let names = install_mods(&version.id, &mods_dir, progress).await?;
-    args.jvm.push(Value::String(format!("-Dfabric.addMods={}", mods_dir.display())));
+    // 3. Performance mods, plus Moonvale's cosmetics mod. Fabric reads `fabric.addMods` once,
+    //    so every folder/jar goes into one setting, separated by `;`.
+    let mut add = Vec::new();
+    let mut names = Vec::new();
+    if performance {
+        let mods_dir = paths::safe_join(&paths::root().join("mods"), &version.id)?;
+        names = install_mods(&version.id, &mods_dir, progress).await?;
+        add.push(mods_dir.display().to_string());
+    }
+    if let Some((jar, jvm_arg)) = extra {
+        add.push(jar.display().to_string());
+        args.jvm.push(Value::String(jvm_arg));
+    }
+    if !add.is_empty() {
+        args.jvm.push(Value::String(format!("-Dfabric.addMods={}", add.join(";"))));
+    }
     Ok(Some(names))
 }
 

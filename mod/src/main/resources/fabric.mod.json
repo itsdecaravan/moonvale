@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "moonvale-cosmetics",
+  "version": "${version}",
+  "name": "Moonvale Cosmetics",
+  "description": "Shows Moonvale capes, hats and wings on other Moonvale players.",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["gg.moonvale.cosmetics.MoonvaleCosmetics"] },
+  "mixins": ["moonvale-cosmetics.mixins.json"],
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "~1.21.11", "java": ">=21" }
+}
