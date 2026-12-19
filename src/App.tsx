@@ -93,7 +93,7 @@ export default function App() {
       <Sidebar page={page} onNavigate={setPage} />
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="flex-1 overflow-y-auto p-6">
-          {page === "home" && <Home />}
+          {page === "home" && <Home player={account?.name ?? (offlineAllowed ? username : null)} />}
           {page === "settings" && (
             <Settings
               account={account}

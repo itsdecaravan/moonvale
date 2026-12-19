@@ -22,7 +22,7 @@ const stars = [
   [830, 40], [900, 75], [520, 110], [610, 20], [40, 130], [870, 130], [330, 140],
 ];
 
-export function Hero() {
+export function Hero({ player }: { player: string | null }) {
   return (
     <div className="relative h-[280px] overflow-hidden rounded-2xl ring-1 ring-white/5">
       <svg viewBox={`0 0 960 ${H}`} preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full">
@@ -56,10 +56,12 @@ export function Hero() {
       </svg>
 
       <div className="relative flex h-full flex-col justify-center px-10 pb-16">
-        <div className="text-sm font-semibold uppercase tracking-[0.3em] text-lantern-200/80">Welcome back</div>
-        <h1 className="mt-2 text-5xl font-extrabold text-moon-50">Moonvale</h1>
+        <div className="text-sm font-semibold uppercase tracking-[0.3em] text-lantern-200/80">
+          {player ? "Welcome back" : "Welcome to Moonvale"}
+        </div>
+        <h1 className="mt-2 truncate text-5xl font-extrabold text-moon-50">{player ?? "Sign in to play"}</h1>
         <p className="mt-3 max-w-sm text-moon-100/70">
-          A fast, lightweight Minecraft client. Pick a version below and press Play.
+          A fast launcher for Minecraft: Java Edition. Pick a version below and press Play.
         </p>
       </div>
     </div>

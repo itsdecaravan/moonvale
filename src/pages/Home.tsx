@@ -7,10 +7,10 @@ const news = [
   { tag: "Community", title: "Join the Discord", body: "Report bugs, suggest features and hang out with the team." },
 ];
 
-export function Home() {
+export function Home({ player }: { player: string | null }) {
   return (
     <div className="space-y-6">
-      <Hero />
+      <Hero player={player} />
       <section>
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-moon-100/50">News</h2>
         <div className="grid grid-cols-3 gap-4">

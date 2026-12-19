@@ -37,6 +37,7 @@ Minecraft: Java Edition launcher ("Moonvale Client") built by two friends. Stack
 - `npm run dev` — UI only in browser
 - `npm run build` — type-check + build frontend
 - `cargo check` (inside `src-tauri/`) — check Rust compiles
+- `npx tauri build` — Windows installer (NSIS, per-user, adds a Start menu shortcut). Set `MOONVALE_SERVER` first so the address is built in, and if the project folder path is long, set `CARGO_TARGET_DIR` to a short folder (Windows' 260-character path limit breaks the linker). The setup .exe lands in `<target>/release/bundle/nsis/`. It isn't code-signed, so SmartScreen warns on first run.
 
 ## Cosmetics
 - The Moonvale server address is never in this repo. It comes from `~/.moonvale/moonvale-server.txt`, or from `MOONVALE_SERVER` at build time.

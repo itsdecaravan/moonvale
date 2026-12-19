@@ -1,6 +1,6 @@
 [package]
 name = "moonvale"
-version = "0.1.0"
+version = "0.1.0-beta.1"
 description = "Moonvale - a fast, lightweight Minecraft launcher"
 authors = ["Moonvale team"]
 edition = "2024"

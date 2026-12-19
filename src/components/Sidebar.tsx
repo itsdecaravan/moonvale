@@ -43,7 +43,7 @@ export function Sidebar({ page, onNavigate }: { page: Page; onNavigate: (p: Page
         })}
       </nav>
 
-      <div className="mt-auto px-2 text-xs text-moon-100/30">v0.1.0 · early build</div>
+      <div className="mt-auto px-2 text-xs text-moon-100/30">v0.1.0 · beta</div>
     </aside>
   );
 }
