@@ -30,6 +30,8 @@ pub struct Installed {
     pub mods: Option<Vec<String>>,
     /// true = the Moonvale cosmetics mod is loaded
     pub cosmetics: bool,
+    /// how many of the player's own mods (from the Mods page) load
+    pub user_mods: usize,
 }
 
 pub async fn install(id: &str, fps_boost: bool, with_cosmetics: bool, on_progress: OnProgress<'_>) -> Result<Installed, String> {
@@ -46,12 +48,15 @@ pub async fn install(id: &str, fps_boost: bool, with_cosmetics: bool, on_progres
     // must never stop the game from starting: just play without cosmetics then.
     let cosmetics = if with_cosmetics { crate::moonvale::cosmetics_mod(&version.id).unwrap_or(None) } else { None };
     let has_cosmetics = cosmetics.is_some();
-    let mods = if fps_boost || has_cosmetics {
-        crate::fabric::apply(&mut version, fps_boost, cosmetics, &report("Downloading performance mods")).await?
+    let user_mods = crate::modrinth::user_mods(&version.id);
+    let user_mod_count = user_mods.as_ref().map_or(0, |(_, slugs)| slugs.len());
+    let mods = if fps_boost || has_cosmetics || user_mods.is_some() {
+        crate::fabric::apply(&mut version, fps_boost, cosmetics, user_mods, &report("Downloading performance mods")).await?
     } else {
         None
     };
     let has_cosmetics = has_cosmetics && mods.is_some();
+    let user_mods = if mods.is_some() { user_mod_count } else { 0 };
 
     // 1. client jar + libraries
     let mut files = vec![Download {
@@ -85,7 +90,7 @@ pub async fn install(id: &str, fps_boost: bool, with_cosmetics: bool, on_progres
     let java = install_java(&component, &report("Downloading Java")).await?;
 
     on_progress(Progress { stage: "Ready".into(), done: 1, total: 1 });
-    Ok(Installed { version, java, mods, cosmetics: has_cosmetics })
+    Ok(Installed { version, java, mods, cosmetics: has_cosmetics, user_mods })
 }
 
 pub fn client_jar(id: &str) -> PathBuf {

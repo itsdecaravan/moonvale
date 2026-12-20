@@ -8,6 +8,7 @@ pub mod auth;
 pub mod fabric;
 pub mod install;
 pub mod launch;
+pub mod modrinth;
 pub mod moonvale;
 pub mod net;
 pub mod paths;
@@ -64,7 +65,12 @@ async fn launch_game(app: tauri::AppHandle, options: LaunchOptions) -> Result<St
         let installed = install::install(&options.version, options.fps_boost, true, &emit).await?;
         let child = launch::launch(&installed, &account, options.ram_mb)?;
         moonvale::track_game(child); // counts playtime for coins while the game is open
-        let cosmetics = if installed.cosmetics { " · cosmetics on" } else { "" };
+        let own = match installed.user_mods {
+            0 => String::new(),
+            1 => " · 1 of your mods".to_string(),
+            n => format!(" · {n} of your mods"),
+        };
+        let cosmetics = if installed.cosmetics { format!(" · cosmetics on{own}") } else { own };
         Ok(match (&installed.mods, options.fps_boost) {
             (Some(mods), _) if !mods.is_empty() => {
                 format!("Minecraft {} is starting with FPS boost ({}){cosmetics}", options.version, mods.join(", "))
@@ -185,6 +191,52 @@ fn open_shop() -> Result<(), String> {
     std::process::Command::new("explorer").arg(url).spawn().map(|_| ()).map_err(|_| "Couldn't open your browser".to_string())
 }
 
+// ---------- Mods page (Modrinth) ----------
+
+#[tauri::command]
+async fn modrinth_search(
+    query: String,
+    kind: modrinth::Kind,
+    game_version: String,
+    sort: String,
+    offset: u32,
+) -> Result<modrinth::SearchResult, String> {
+    modrinth::search(&query, kind, &game_version, &sort, offset).await
+}
+
+#[tauri::command]
+async fn modrinth_project(id: String, game_version: String) -> Result<modrinth::ProjectPage, String> {
+    modrinth::project(&id, &game_version).await
+}
+
+/// Installs the project (and the mods it needs). Returns everything installed for this version.
+#[tauri::command]
+async fn modrinth_install(project_id: String, game_version: String) -> Result<Vec<modrinth::Entry>, String> {
+    modrinth::install(&project_id, &game_version).await
+}
+
+#[tauri::command]
+async fn modrinth_remove(kind: modrinth::Kind, game_version: String, project_id: String) -> Result<Vec<modrinth::Entry>, String> {
+    modrinth::remove(kind, &game_version, &project_id).await
+}
+
+#[tauri::command]
+fn modrinth_installed(game_version: String) -> Result<Vec<modrinth::Entry>, String> {
+    modrinth::installed(&game_version)
+}
+
+#[tauri::command]
+async fn modrinth_icon(url: String) -> Result<String, String> {
+    modrinth::icon(&url).await
+}
+
+/// Opens the project on modrinth.com. The address is built in Rust from a checked slug.
+#[tauri::command]
+fn open_modrinth(kind: modrinth::Kind, slug: String) -> Result<(), String> {
+    let url = modrinth::page_url(kind, &slug)?;
+    std::process::Command::new("explorer").arg(url).spawn().map(|_| ()).map_err(|_| "Couldn't open your browser".to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -208,7 +260,14 @@ pub fn run() {
             moonvale_equip,
             moonvale_preview,
             moonvale_link,
-            open_shop
+            open_shop,
+            modrinth_search,
+            modrinth_project,
+            modrinth_install,
+            modrinth_remove,
+            modrinth_installed,
+            modrinth_icon,
+            open_modrinth
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -4,6 +4,7 @@ import { PlayBar } from "./components/PlayBar";
 import { Home } from "./pages/Home";
 import { Settings } from "./pages/Settings";
 import { Cosmetics } from "./pages/Cosmetics";
+import { Mods } from "./pages/Mods";
 import { ComingSoon } from "./pages/ComingSoon";
 import {
   getAccount,
@@ -115,9 +116,7 @@ export default function App() {
           {page === "versions" && (
             <ComingSoon title="Versions" text="Install and manage Minecraft versions and Fabric profiles here." />
           )}
-          {page === "mods" && (
-            <ComingSoon title="Mods" text="Browse and install mods from Modrinth — coming soon." />
-          )}
+          {page === "mods" && <Mods gameVersion={selected} />}
         </main>
         <PlayBar
           username={account?.name ?? (offlineAllowed ? username : "Sign in")}

@@ -45,9 +45,15 @@ Minecraft: Java Edition launcher ("Moonvale Client") built by two friends. Stack
 - The in-game mod lives in `mod/`. After changing it, rebuild it and copy the jar to `src-tauri/resources/` (see mod/README.md).
 - Themes: add a `[data-theme="…"]` block in `src/index.css` and an entry in `src/lib/themes.ts`. Components only use the theme colour names.
 
+## Mods page
+- `src-tauri/src/modrinth.rs` + `src/pages/Mods.tsx`. Mods go in `~/.moonvale/user-mods/<version>/` (loaded with `-Dfabric.addMods`), resource packs in `game/resourcepacks/`, shaders in `game/shaderpacks/`. What Moonvale installed is listed in `~/.moonvale/installed.json`.
+- Required dependencies install automatically. FPS boost skips any performance mod the player already installed, so Fabric never sees two copies.
+- Icons are fetched in Rust (only from cdn.modrinth.com) and returned as data: URLs, so the CSP stays as it is.
+- Test without the UI: `cargo run --example mods -- 1.21.11 iris`
+
 ## Roadmap (next up first)
 1. Fetch real version list from `https://piston-meta.mojang.com/mc/game/version_manifest_v2.json`
 2. Download client jar, libraries, assets, Java runtime; launch offline
 3. Microsoft login (Azure app registration + Minecraft API access request)
-4. Modrinth mods
+4. ~~Modrinth mods~~ (done: Mods page)
 5. Installer + auto-update

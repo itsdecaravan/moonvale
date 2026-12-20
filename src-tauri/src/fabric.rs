@@ -84,6 +84,7 @@ pub async fn apply(
     version: &mut VersionJson,
     performance: bool,
     extra: Option<(PathBuf, String)>,
+    user_mods: Option<(PathBuf, HashSet<String>)>,
     progress: &(dyn Fn(usize, usize) + Send + Sync),
 ) -> Result<Option<Vec<String>>, String> {
     let Some(profile) = loader_profile(&version.id).await? else { return Ok(None) };
@@ -131,8 +132,13 @@ pub async fn apply(
     let mut names = Vec::new();
     if performance {
         let mods_dir = paths::safe_join(&paths::root().join("mods"), &version.id)?;
-        names = install_mods(&version.id, &mods_dir, progress).await?;
+        let skip = user_mods.as_ref().map(|(_, slugs)| slugs.clone()).unwrap_or_default();
+        names = install_mods(&version.id, &mods_dir, &skip, progress).await?;
         add.push(mods_dir.display().to_string());
+    }
+    // The player's own mods from the Mods page
+    if let Some((dir, _)) = &user_mods {
+        add.push(dir.display().to_string());
     }
     if let Some((jar, jvm_arg)) = extra {
         add.push(jar.display().to_string());
@@ -175,12 +181,31 @@ async fn loader_profile(mc: &str) -> Result<Option<FabricProfile>, String> {
 async fn install_mods(
     mc: &str,
     dir: &PathBuf,
+    skip: &HashSet<String>,
     progress: &(dyn Fn(usize, usize) + Send + Sync),
 ) -> Result<Vec<String>, String> {
     let mut downloads = Vec::new();
     let mut names = Vec::new();
     let mut lookup_failed = false;
+
+    // Delete our copy of any mod the player installed on the Mods page, even when offline:
+    // Fabric loads every jar in this folder, and two copies of a mod stop it from starting.
+    if !skip.is_empty() {
+        if let Ok(mut entries) = tokio::fs::read_dir(dir).await {
+            while let Ok(Some(e)) = entries.next_entry().await {
+                let name = e.file_name().to_string_lossy().to_lowercase().replace('-', "");
+                let ours = PERFORMANCE_MODS.iter().map(|(slug, _)| *slug).filter(|slug| skip.contains(*slug));
+                if ours.into_iter().any(|slug| name.starts_with(&slug.replace('-', ""))) {
+                    let _ = tokio::fs::remove_file(e.path()).await;
+                }
+            }
+        }
+    }
     for (slug, name) in PERFORMANCE_MODS {
+        // The player installed it themselves on the Mods page: a second copy would stop Fabric.
+        if skip.contains(*slug) {
+            continue;
+        }
         let url = format!(
             "{MODRINTH}/{slug}/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%22{}%22%5D",
             urlencode(mc)

@@ -210,3 +210,149 @@ export async function onMoonvaleRefresh(cb: () => void): Promise<UnlistenFn> {
   if (!isTauri()) return () => {};
   return listen("moonvale-refresh", () => cb());
 }
+
+// ---------- Mods page (Modrinth) ----------
+// Searches and downloads run in Rust. Requests to Modrinth carry only the search text,
+// the content type and the game version.
+
+export type ContentKind = "mod" | "resourcepack" | "shader";
+export type ModSort = "relevance" | "downloads" | "follows" | "updated";
+
+export type ModHit = {
+  projectId: string;
+  slug: string;
+  title: string;
+  description: string;
+  author: string;
+  categories: string[];
+  downloads: number;
+  follows: number;
+  iconUrl: string | null;
+  dateModified: string;
+};
+
+export type ModSearch = { hits: ModHit[]; total: number };
+
+export type ModProject = {
+  project: {
+    id: string;
+    slug: string;
+    title: string;
+    description: string;
+    projectType: string;
+    categories: string[];
+    downloads: number;
+    followers: number;
+    updated: string;
+    iconUrl: string | null;
+  };
+  /** null: a modpack, data pack or plugin, which Moonvale can't install */
+  kind: ContentKind | null;
+  /** version number that would be installed for this game version, or null if there's none */
+  compatible: string | null;
+};
+
+export type InstalledItem = {
+  kind: ContentKind;
+  gameVersion: string | null;
+  projectId: string;
+  slug: string;
+  title: string;
+  versionNumber: string;
+  filename: string;
+  /** installed because another mod needs it */
+  dependency: boolean;
+  iconUrl: string | null;
+};
+
+const fakeHits: ModHit[] = [
+  ["sodium", "Sodium", "Modern rendering engine that greatly improves frame rates.", "jellysquid3", 98_000_000],
+  ["iris", "Iris Shaders", "A shaders mod for Fabric that works with Sodium.", "coderbot", 61_000_000],
+  ["fabric-api", "Fabric API", "Lightweight and modular API that most Fabric mods need.", "modmuss50", 120_000_000],
+  ["modmenu", "Mod Menu", "Adds a mod menu to view the list of mods you have installed.", "Prospector", 70_000_000],
+].map(([slug, title, description, author, downloads]) => ({
+  projectId: slug as string,
+  slug: slug as string,
+  title: title as string,
+  description: description as string,
+  author: author as string,
+  categories: ["optimization", "fabric"],
+  downloads: downloads as number,
+  follows: Math.round((downloads as number) / 3000),
+  iconUrl: null,
+  dateModified: "2026-12-01T10:00:00Z",
+}));
+let fakeInstalled: InstalledItem[] = [];
+
+export async function modrinthSearch(
+  query: string,
+  kind: ContentKind,
+  gameVersion: string,
+  sort: ModSort,
+  offset = 0,
+): Promise<ModSearch> {
+  if (!isTauri()) {
+    await fakeDelay(300);
+    const q = query.toLowerCase();
+    const hits = fakeHits.filter((h) => h.title.toLowerCase().includes(q));
+    return { hits: offset ? [] : hits, total: hits.length };
+  }
+  return invoke<ModSearch>("modrinth_search", { query, kind, gameVersion, sort, offset });
+}
+
+export async function modrinthProject(id: string, gameVersion: string): Promise<ModProject> {
+  if (!isTauri()) {
+    await fakeDelay(300);
+    const h = fakeHits.find((x) => x.projectId === id) ?? fakeHits[0];
+    return {
+      project: { ...h, id: h.projectId, projectType: "mod", followers: h.follows, updated: h.dateModified },
+      kind: "mod",
+      compatible: "1.0.0",
+    };
+  }
+  return invoke<ModProject>("modrinth_project", { id, gameVersion });
+}
+
+/** Installs the project and the mods it needs. Returns everything installed for this game version. */
+export async function modrinthInstall(projectId: string, gameVersion: string): Promise<InstalledItem[]> {
+  if (!isTauri()) {
+    await fakeDelay(800);
+    const h = fakeHits.find((x) => x.projectId === projectId) ?? fakeHits[0];
+    fakeInstalled = [
+      ...fakeInstalled.filter((i) => i.projectId !== projectId),
+      { kind: "mod", gameVersion, projectId, slug: h.slug, title: h.title, versionNumber: "1.0.0", filename: `${h.slug}.jar`, dependency: false, iconUrl: null },
+    ];
+    return fakeInstalled;
+  }
+  return invoke<InstalledItem[]>("modrinth_install", { projectId, gameVersion });
+}
+
+export async function modrinthRemove(kind: ContentKind, gameVersion: string, projectId: string): Promise<InstalledItem[]> {
+  if (!isTauri()) {
+    fakeInstalled = fakeInstalled.filter((i) => i.projectId !== projectId);
+    return fakeInstalled;
+  }
+  return invoke<InstalledItem[]>("modrinth_remove", { kind, gameVersion, projectId });
+}
+
+export async function modrinthInstalled(gameVersion: string): Promise<InstalledItem[]> {
+  if (!isTauri()) return fakeInstalled;
+  return invoke<InstalledItem[]>("modrinth_installed", { gameVersion });
+}
+
+const iconCache = new Map<string, Promise<string>>();
+
+/** Project icon as a data: URL (fetched in Rust, so the CSP stays strict). "" if it can't load. */
+export function modrinthIcon(url: string | null): Promise<string> {
+  if (!isTauri() || !url) return Promise.resolve("");
+  let p = iconCache.get(url);
+  if (!p) {
+    p = invoke<string>("modrinth_icon", { url }).catch(() => "");
+    iconCache.set(url, p);
+  }
+  return p;
+}
+
+export async function openModrinth(kind: ContentKind, slug: string): Promise<void> {
+  if (isTauri()) await invoke("open_modrinth", { kind, slug });
+}
