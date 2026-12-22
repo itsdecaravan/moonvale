@@ -47,10 +47,12 @@ pub async fn install(id: &str, fps_boost: bool, with_cosmetics: bool, on_progres
     // A problem with the cosmetics mod (e.g. its file is locked by a game that's still open)
     // must never stop the game from starting: just play without cosmetics then.
     let cosmetics = if with_cosmetics { crate::moonvale::cosmetics_mod(&version.id).unwrap_or(None) } else { None };
-    let has_cosmetics = cosmetics.is_some();
+    let mod_loaded = cosmetics.is_some();
+    // cosmetics need a server; the in-game menu doesn't
+    let has_cosmetics = cosmetics.as_ref().is_some_and(|(_, server_arg)| server_arg.is_some());
     let user_mods = crate::modrinth::user_mods(&version.id);
     let user_mod_count = user_mods.as_ref().map_or(0, |(_, slugs)| slugs.len());
-    let mods = if fps_boost || has_cosmetics || user_mods.is_some() {
+    let mods = if fps_boost || mod_loaded || user_mods.is_some() {
         crate::fabric::apply(&mut version, fps_boost, cosmetics, user_mods, &report("Downloading performance mods")).await?
     } else {
         None

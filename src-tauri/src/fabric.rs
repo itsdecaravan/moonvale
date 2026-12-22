@@ -83,7 +83,7 @@ struct ModrinthHashes {
 pub async fn apply(
     version: &mut VersionJson,
     performance: bool,
-    extra: Option<(PathBuf, String)>,
+    extra: Option<(PathBuf, Option<String>)>,
     user_mods: Option<(PathBuf, HashSet<String>)>,
     progress: &(dyn Fn(usize, usize) + Send + Sync),
 ) -> Result<Option<Vec<String>>, String> {
@@ -142,7 +142,9 @@ pub async fn apply(
     }
     if let Some((jar, jvm_arg)) = extra {
         add.push(jar.display().to_string());
-        args.jvm.push(Value::String(jvm_arg));
+        if let Some(arg) = jvm_arg {
+            args.jvm.push(Value::String(arg));
+        }
     }
     if !add.is_empty() {
         args.jvm.push(Value::String(format!("-Dfabric.addMods={}", add.join(";"))));

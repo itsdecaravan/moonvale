@@ -16,6 +16,7 @@ Minecraft: Java Edition launcher ("Moonvale Client") built by two friends. Stack
 ## Style
 - Colours come from the `@theme` block in `src/index.css` (night / moss / lantern / moon). Don't hard-code hex values in components (the Hero SVG is the one exception).
 - Dark theme only. "Forest night": dark pine greens, moonlight cream text, lantern-amber accents. Flat colours: no glows, no gradient buttons.
+- In-game menus are rounded and draw through `Ui.java`; its pictures come from `mod/tools/make_ui_assets.py` (needs the Fredoka and Barlow npm packages, dev only).
 - Components in `src/components/`, full screens in `src/pages/`.
 
 ## Hard rules
