@@ -180,7 +180,8 @@ public class HudEditorScreen extends Screen {
 
     /** The piece the mouse is on. The one that already shows its buttons goes first, so they stay clickable. */
     private HudElement hudAt(double mx, double my) {
-        if (pointed != null && Huds.pos(pointed).on && (overGear(pointed, mx, my) || overMinus(pointed, mx, my))) return pointed;
+        HudElement shown = pointed != null ? pointed : editing;
+        if (shown != null && Huds.pos(shown).on && (overGear(shown, mx, my) || overMinus(shown, mx, my))) return shown;
         HudElement hit = null;
         for (HudElement e : Huds.ALL) {
             if (!Huds.pos(e).on) continue;

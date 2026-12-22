@@ -43,7 +43,7 @@ public class MoonvaleScreen extends Screen {
     private static String category = "All";
 
     private final MoonvaleSettings s = MoonvaleSettings.get();
-    private int px, py, pw, ph;
+    private int px, py, pw, ph, cardW;
     private Ui.Field search;
     private final List<Card> cards = new ArrayList<>();
     private final List<Gear> gears = new ArrayList<>();
@@ -62,20 +62,21 @@ public class MoonvaleScreen extends Screen {
     protected void init() {
         pw = Math.min(width - 16, 3 * CARD_W + 2 * GAP + 2 * PAD);
         ph = Math.min(height - 16, 204);
+        cardW = Math.min(CARD_W, (pw - 2 * PAD - 2 * GAP) / 3); // always three in a row, also in a small window
         px = (width - pw) / 2;
         py = (height - ph) / 2;
         cards.clear();
         gears.clear();
         hex = null;
+        String query = search != null ? search.getValue() : ""; // keep the search when the window is resized
         search = null;
         if (settingsOpen) initSettings();
-        else initGrid();
+        else initGrid(query);
     }
 
     // ---------- the grid of mods ----------
 
-    private void initGrid() {
-        String query = search != null ? search.getValue() : "";
+    private void initGrid(String query) {
         search = new Ui.Field(px + pw - PAD - 110, py + 9, 110, 17, "Search mods", "Search mods", true);
         search.setMaxLength(30);
         search.setValue(query);
@@ -102,14 +103,14 @@ public class MoonvaleScreen extends Screen {
     /** Place the cards that match the tab and search, in rows. */
     private void layoutCards() {
         String q = search == null ? "" : search.getValue().trim().toLowerCase(Locale.ROOT);
-        int cols = Math.max(1, (pw - 2 * PAD + GAP) / (CARD_W + GAP));
+        int cols = 3;
         int top = py + HEADER_H + 22, i = 0;
         for (Card c : cards) {
             boolean show = (category.equals("All") || c.mod.category.equals(category))
                     && (q.isEmpty() || c.mod.name.toLowerCase(Locale.ROOT).contains(q));
             c.visible = show && top + (i / cols) * (CARD_H + GAP) + CARD_H <= py + ph - 18;
             if (show) {
-                c.setX(px + PAD + (i % cols) * (CARD_W + GAP));
+                c.setX(px + PAD + (i % cols) * (cardW + GAP));
                 c.setY(top + (i / cols) * (CARD_H + GAP));
                 i++;
             }
@@ -118,7 +119,7 @@ public class MoonvaleScreen extends Screen {
             Card owner = cards.stream().filter(c -> c.mod == g.mod).findFirst().orElse(null);
             g.visible = owner != null && owner.visible;
             if (owner != null) {
-                g.setX(owner.getX() + CARD_W - 20);
+                g.setX(owner.getX() + cardW - 20);
                 g.setY(owner.getY() + 6);
             }
         }
@@ -267,7 +268,7 @@ public class MoonvaleScreen extends Screen {
         private final Gear gear;
 
         Card(Mod mod, Gear gear) {
-            super(0, 0, CARD_W, CARD_H, mod.name);
+            super(0, 0, cardW, CARD_H, mod.name);
             this.mod = mod;
             this.gear = gear;
         }
@@ -289,10 +290,10 @@ public class MoonvaleScreen extends Screen {
         protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
             boolean soon = mod.kind == Kind.SOON, lit = !soon && on();
             int x = getX(), y = getY();
-            box(g, x, y, CARD_W, CARD_H, 8, isHoveredOrFocused() && !soon ? CARD_HOVER : CARD);
+            box(g, x, y, cardW, CARD_H, 8, isHoveredOrFocused() && !soon ? CARD_HOVER : CARD);
             box(g, x + 7, y + 7, 22, 22, 6, lit ? GOLD : RAISED);
             icon(g, mod.icon, 14, x + 11, y + 11, lit ? DARK : soon ? MUTED : TEXT);
-            text(g, fit(mod.name, CARD_W - 14), x + 7, y + 34, soon ? LABEL : TEXT);
+            text(g, fit(mod.name, cardW - 14), x + 7, y + 34, soon ? LABEL : TEXT);
             if (gear != null) {
                 boolean hot = gear.isHoveredOrFocused();
                 if (hot) box(g, gear.getX(), gear.getY(), 14, 14, 5, RAISED);
@@ -300,7 +301,7 @@ public class MoonvaleScreen extends Screen {
             }
             text(g, soon ? "Coming soon" : lit ? "On" : "Off", x + 7, y + 46, lit ? GOLD : MUTED);
             // Cosmetics are picked in the launcher, so that card has no switch
-            if (mod.kind == Kind.OUTLINE) toggle(g, x + CARD_W - 28, y + 42, lit, true);
+            if (mod.kind == Kind.OUTLINE) toggle(g, x + cardW - 28, y + 42, lit, true);
         }
     }
 

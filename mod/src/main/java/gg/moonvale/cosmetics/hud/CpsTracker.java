@@ -11,8 +11,10 @@ public final class CpsTracker {
 
     /** button: 0 = left, 1 = right */
     public static synchronized void click(int button) {
-        if (button == 0) LEFT.add(System.currentTimeMillis());
-        else if (button == 1) RIGHT.add(System.currentTimeMillis());
+        ArrayDeque<Long> clicks = button == 0 ? LEFT : button == 1 ? RIGHT : null;
+        if (clicks == null) return;
+        clicks.add(System.currentTimeMillis());
+        count(clicks); // drops old clicks, also when no HUD is asking for the number
     }
 
     public static synchronized int left() {

@@ -53,7 +53,18 @@ pub async fn install(id: &str, fps_boost: bool, with_cosmetics: bool, on_progres
     let user_mods = crate::modrinth::user_mods(&version.id);
     let user_mod_count = user_mods.as_ref().map_or(0, |(_, slugs)| slugs.len());
     let mods = if fps_boost || mod_loaded || user_mods.is_some() {
-        crate::fabric::apply(&mut version, fps_boost, cosmetics, user_mods, &report("Downloading performance mods")).await?
+        // Only our own mod wants Fabric here? Then a Fabric problem (its site is down, or the first
+        // start is offline) must not stop the game: go back to plain Minecraft.
+        let optional = !fps_boost && user_mods.is_none();
+        let plain = version.clone();
+        match crate::fabric::apply(&mut version, fps_boost, cosmetics, user_mods, &report("Downloading performance mods")).await {
+            Ok(mods) => mods,
+            Err(_) if optional => {
+                version = plain;
+                None
+            }
+            Err(e) => return Err(e),
+        }
     } else {
         None
     };
