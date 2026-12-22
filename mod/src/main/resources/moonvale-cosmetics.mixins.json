@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "gg.moonvale.cosmetics.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["AvatarRenderStateMixin", "AvatarRendererMixin", "LivingEntityRendererAccessor", "ShowcaseMixin", "PlayerTabOverlayMixin"],
+  "client": ["AvatarRenderStateMixin", "AvatarRendererMixin", "LivingEntityRendererAccessor", "ShowcaseMixin", "PlayerTabOverlayMixin", "OptionsMixin", "MenuKeyMixin", "BlockOutlineMixin", "HudRenderMixin", "MouseClickMixin"],
   "injectors": { "defaultRequire": 1 }
 }

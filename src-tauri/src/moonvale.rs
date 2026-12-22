@@ -179,10 +179,9 @@ pub async fn link_minecraft() -> Result<String, String> {
 
 // ---------- in-game mod ----------
 
-/// If cosmetics can run for this version, write the mod and return the JVM arguments to add.
-/// (The mod reads the server address from `-Dmoonvale.server`.)
-pub fn cosmetics_mod(mc_version: &str) -> Result<Option<(std::path::PathBuf, String)>, String> {
-    let Some(srv) = server() else { return Ok(None) };
+/// If the Moonvale mod (in-game menu + cosmetics) supports this version, write it and return its path,
+/// plus the JVM argument that turns cosmetics on (`None` when this launcher has no server).
+pub fn cosmetics_mod(mc_version: &str) -> Result<Option<(std::path::PathBuf, Option<String>)>, String> {
     if !COSMETICS_VERSIONS.contains(&mc_version) || COSMETICS_JAR.is_empty() {
         return Ok(None);
     }
@@ -192,7 +191,8 @@ pub fn cosmetics_mod(mc_version: &str) -> Result<Option<(std::path::PathBuf, Str
     if std::fs::read(&jar).ok().as_deref() != Some(COSMETICS_JAR) {
         std::fs::write(&jar, COSMETICS_JAR).map_err(|e| format!("couldn't write the cosmetics mod: {e}"))?;
     }
-    Ok(Some((jar, format!("-Dmoonvale.server={srv}"))))
+    // Without a server the mod still loads (for the in-game menu); cosmetics just stay off.
+    Ok(Some((jar, server().map(|srv| format!("-Dmoonvale.server={srv}")))))
 }
 
 // ---------- playtime coins ----------

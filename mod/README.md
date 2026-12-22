@@ -32,3 +32,9 @@ The launcher bundles `src-tauri/resources/moonvale-cosmetics.jar`. Rebuild and c
 ## Testing tip
 
 Set the environment variable `MOONVALE_DEV_SHOWCASE=1` before starting the game from a dev build. The camera then switches between front and back third-person views, and you can see your own name tag. This makes it easy to check cosmetics without a second player.
+
+## In-game menu and HUDs
+
+Right Shift opens the HUD editor: add, drag, resize (scroll) and remove HUD pieces. The moon button there opens the mods menu, with the Block Outline settings. Settings are saved in `config/moonvale.json`. The mod is always loaded on 1.21.11, also when the launcher has no Moonvale server; only the cosmetics need one.
+
+The menus draw with `Ui.java`. Its shapes, icons and letters are pictures in `src/main/resources/moonvale-ui/`, one per GUI scale. To change them, run `npm install` in the repo root and then `python mod/tools/make_ui_assets.py` (needs Pillow). The letters are Barlow and Fredoka, both under the SIL Open Font License.

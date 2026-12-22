@@ -59,7 +59,7 @@ export function Hero({ player }: { player: string | null }) {
         <div className="text-sm font-semibold uppercase tracking-[0.3em] text-lantern-200/80">
           {player ? "Welcome back" : "Welcome to Moonvale"}
         </div>
-        <h1 className="mt-2 truncate text-5xl font-extrabold text-moon-50">{player ?? "Sign in to play"}</h1>
+        <h1 className="mt-2 -mb-2 truncate pb-2 text-5xl font-extrabold text-moon-50">{player ?? "Sign in to play"}</h1>
         <p className="mt-3 max-w-sm text-moon-100/70">
           A fast launcher for Minecraft: Java Edition. Pick a version below and press Play.
         </p>
