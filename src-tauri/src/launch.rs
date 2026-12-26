@@ -3,36 +3,22 @@
 use crate::install::{self, Installed};
 use crate::paths;
 use crate::versions;
-use md5::{Digest, Md5};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::process::{Command, Stdio};
 
-/// Who is playing. Offline for now; Microsoft login will fill in a real token + UUID.
+/// Who is playing. Only a Microsoft sign-in can make one.
 pub struct Account {
     pub username: String,
     pub uuid: String,
     pub access_token: String,
-    pub user_type: String, // "msa" for Microsoft accounts, "legacy" for offline
+    pub user_type: String, // always "msa": a Microsoft account
 }
 
 impl Account {
     /// A signed-in Microsoft account. The token goes only onto the game's command line.
     pub fn microsoft(profile: crate::auth::Profile, access_token: String) -> Self {
         Account { username: profile.name, uuid: profile.uuid, access_token, user_type: "msa".into() }
-    }
-
-    /// Offline account. Uses the same UUID formula as vanilla Minecraft so worlds keep your data.
-    pub fn offline(username: &str) -> Self {
-        let mut hash: [u8; 16] = Md5::digest(format!("OfflinePlayer:{username}")).into();
-        hash[6] = (hash[6] & 0x0f) | 0x30; // UUID version 3
-        hash[8] = (hash[8] & 0x3f) | 0x80; // IETF variant
-        Account {
-            username: username.to_string(),
-            uuid: hex::encode(hash),
-            access_token: "0".into(),
-            user_type: "legacy".into(),
-        }
     }
 }
 

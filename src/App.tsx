@@ -10,7 +10,6 @@ import {
   getAccount,
   getVersions,
   launchGame,
-  offlineAllowed as fetchOfflineAllowed,
   onProgress,
   type GameVersion,
   type Profile,
@@ -38,7 +37,6 @@ export default function App() {
   const [versions, setVersions] = useState<GameVersion[]>([]);
   const [selected, setSelected] = useStored("version", "");
   const [ramMb, setRamMb] = useStored("ramMb", 4096);
-  const [username, setUsername] = useStored("username", "Player");
   const [showSnapshots, setShowSnapshots] = useStored("showSnapshots", false);
   const [fpsBoost, setFpsBoost] = useStored("fpsBoost", true);
   const [theme, setTheme] = useStored<ThemeId>("theme", "forest");
@@ -50,11 +48,9 @@ export default function App() {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [status, setStatus] = useState("Loading versions…");
   const [account, setAccount] = useState<Profile | null>(null);
-  const [offlineAllowed, setOfflineAllowed] = useState(false);
 
   // Restore the saved Microsoft sign-in (if any) when the launcher opens.
   useEffect(() => {
-    fetchOfflineAllowed().then(setOfflineAllowed);
     getAccount()
       .then(setAccount)
       .catch((e) => setStatus(String(e)));
@@ -81,7 +77,7 @@ export default function App() {
     setLaunching(true);
     setProgress(null);
     try {
-      setStatus(await launchGame({ version: selected, ramMb, username, fpsBoost }));
+      setStatus(await launchGame({ version: selected, ramMb, fpsBoost }));
     } catch (e) {
       setStatus(`Launch failed: ${e}`);
     } finally {
@@ -94,16 +90,13 @@ export default function App() {
       <Sidebar page={page} onNavigate={setPage} />
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="flex-1 overflow-y-auto p-6">
-          {page === "home" && <Home player={account?.name ?? (offlineAllowed ? username : null)} />}
+          {page === "home" && <Home player={account?.name ?? null} />}
           {page === "settings" && (
             <Settings
               account={account}
               onAccountChange={setAccount}
-              offlineAllowed={offlineAllowed}
               ramMb={ramMb}
               onRamChange={setRamMb}
-              username={username}
-              onUsernameChange={setUsername}
               fpsBoost={fpsBoost}
               onFpsBoostChange={setFpsBoost}
               showSnapshots={showSnapshots}
@@ -119,7 +112,7 @@ export default function App() {
           {page === "mods" && <Mods gameVersion={selected} />}
         </main>
         <PlayBar
-          username={account?.name ?? (offlineAllowed ? username : "Sign in")}
+          username={account?.name ?? "Sign in"}
           signedIn={account !== null}
           fpsBoost={fpsBoost}
           onFpsBoostChange={setFpsBoost}

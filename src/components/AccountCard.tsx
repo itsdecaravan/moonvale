@@ -90,7 +90,7 @@ export function AccountCard({ account, onChange }: Props) {
       ) : (
         <>
           <p className="mt-1 text-sm text-moon-100/50">
-            Sign in to play online. You sign in on Microsoft's own website — Moonvale never sees your password.
+            Sign in to play. You sign in on Microsoft's own website — Moonvale never sees your password.
           </p>
           <button
             onClick={signIn}

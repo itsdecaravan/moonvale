@@ -20,7 +20,7 @@ Minecraft: Java Edition launcher ("Moonvale Client") built by two friends. Stack
 - Components in `src/components/`, full screens in `src/pages/`.
 
 ## Hard rules
-- **No cracked / non-premium account support.** Offline mode is for development only; online play requires Microsoft login.
+- **No cracked / non-premium account support.** Playing always needs a Microsoft sign-in, in development builds too. Mojang refuses API access to apps that can skip it. To try the mod without the launcher, sign in with the official launcher.
 - Don't put "Minecraft" in the product name; don't use Mojang assets/logos.
 - Mods come from the Modrinth API.
 
@@ -54,7 +54,7 @@ Minecraft: Java Edition launcher ("Moonvale Client") built by two friends. Stack
 
 ## Roadmap (next up first)
 1. Fetch real version list from `https://piston-meta.mojang.com/mc/game/version_manifest_v2.json`
-2. Download client jar, libraries, assets, Java runtime; launch offline
+2. Download client jar, libraries, assets, Java runtime; launch the game
 3. Microsoft login (Azure app registration + Minecraft API access request)
 4. ~~Modrinth mods~~ (done: Mods page)
 5. Installer + auto-update

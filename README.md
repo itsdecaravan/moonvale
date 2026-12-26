@@ -52,7 +52,7 @@ mod/                    The in-game cosmetics mod (Fabric, Java), see mod/README
 
 - [x] Main page with Moonvale theme
 - [ ] Real version list from Mojang's manifest
-- [ ] Download game files + Java runtime, launch in offline mode
+- [ ] Download game files + Java runtime, launch the game
 - [ ] Microsoft login
 - [x] Themes
 - [x] Cosmetics: capes, hats and wings bought with playtime coins (Minecraft 1.21.11)
