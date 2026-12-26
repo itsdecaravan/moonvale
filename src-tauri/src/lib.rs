@@ -26,7 +26,6 @@ static BUSY: AtomicBool = AtomicBool::new(false);
 struct LaunchOptions {
     version: String,
     ram_mb: u32,
-    username: String,
     /// Fabric + Sodium, Lithium, FerriteCore
     #[serde(default)]
     fps_boost: bool,
@@ -61,7 +60,7 @@ async fn launch_game(app: tauri::AppHandle, options: LaunchOptions) -> Result<St
                 let _ = app.emit("install-progress", p);
             }
         };
-        let account = pick_account(&options.username).await?;
+        let account = pick_account().await?;
         let installed = install::install(&options.version, options.fps_boost, true, &emit).await?;
         let child = launch::launch(&installed, &account, options.ram_mb)?;
         moonvale::track_game(child); // counts playtime for coins while the game is open
@@ -87,21 +86,10 @@ async fn launch_game(app: tauri::AppHandle, options: LaunchOptions) -> Result<St
     result
 }
 
-/// Signed in with Microsoft → that account.
-/// Not signed in → offline account, but ONLY in development builds (`npm run tauri dev`).
-/// Release builds refuse: Moonvale doesn't support playing without owning the game.
-async fn pick_account(offline_name: &str) -> Result<launch::Account, String> {
-    if let Some((profile, token)) = auth::launch_credentials().await? {
-        return Ok(launch::Account::microsoft(profile, token));
-    }
-    if !cfg!(debug_assertions) {
-        return Err("Sign in with Microsoft to play".into());
-    }
-    let name = offline_name.trim();
-    if !(3..=16).contains(&name.len()) || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
-        return Err("Username must be 3–16 letters, numbers or _".into());
-    }
-    Ok(launch::Account::offline(name))
+/// The signed-in Microsoft account. Without one the game doesn't start, in any build.
+async fn pick_account() -> Result<launch::Account, String> {
+    let (profile, token) = auth::launch_credentials().await?.ok_or("Sign in with Microsoft to play")?;
+    Ok(launch::Account::microsoft(profile, token))
 }
 
 /// Step 1 of sign-in: get the code the player types at microsoft.com/link.
@@ -141,12 +129,6 @@ async fn get_account() -> Result<Option<auth::Profile>, String> {
 #[tauri::command]
 fn logout() {
     auth::logout();
-}
-
-/// True in `npm run tauri dev`, where offline play is allowed for testing.
-#[tauri::command]
-fn offline_allowed() -> bool {
-    cfg!(debug_assertions)
 }
 
 // ---------- Moonvale account & cosmetics ----------
@@ -253,7 +235,6 @@ pub fn run() {
             open_login_page,
             get_account,
             logout,
-            offline_allowed,
             moonvale_status,
             moonvale_login,
             moonvale_logout,

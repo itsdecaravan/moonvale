@@ -5,11 +5,8 @@ import { themes, type ThemeId } from "../lib/themes";
 type Props = {
   account: Profile | null;
   onAccountChange: (account: Profile | null) => void;
-  offlineAllowed: boolean;
   ramMb: number;
   onRamChange: (mb: number) => void;
-  username: string;
-  onUsernameChange: (name: string) => void;
   fpsBoost: boolean;
   onFpsBoostChange: (v: boolean) => void;
   showSnapshots: boolean;
@@ -19,7 +16,6 @@ type Props = {
 };
 
 const card = "rounded-xl bg-night-800/70 p-5 ring-1 ring-white/5";
-const validName = (n: string) => /^[A-Za-z0-9_]{3,16}$/.test(n);
 
 export function Settings(p: Props) {
   return (
@@ -58,30 +54,6 @@ export function Settings(p: Props) {
           })}
         </div>
       </div>
-
-      {p.offlineAllowed && !p.account && (
-        <div className={card}>
-          <label htmlFor="username" className="font-semibold text-moon-50">
-            Offline username (dev)
-          </label>
-          <input
-            id="username"
-            value={p.username}
-            maxLength={16}
-            onChange={(e) => p.onUsernameChange(e.target.value)}
-            className="mt-3 w-full rounded-lg border border-white/10 bg-night-900 px-3 py-2 text-moon-100 outline-none focus:border-lantern-400"
-          />
-          <p
-            className={
-              "mt-2 text-sm " +
-              (validName(p.username) ? "text-moon-100/50" : "text-red-300")
-            }
-          >
-            3–16 letters, numbers or _. Development builds only — release builds
-            require Microsoft sign-in.
-          </p>
-        </div>
-      )}
 
       <div className={card}>
         <div className="flex items-baseline justify-between">

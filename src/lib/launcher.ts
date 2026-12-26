@@ -15,7 +15,6 @@ export type GameVersion = {
 export type LaunchOptions = {
   version: string;
   ramMb: number;
-  username: string;
   /** Fabric + Sodium, Lithium and FerriteCore */
   fpsBoost: boolean;
 };
@@ -41,7 +40,7 @@ export async function getVersions(includeSnapshots = false): Promise<GameVersion
 export async function launchGame(options: LaunchOptions): Promise<string> {
   if (!isTauri()) {
     await new Promise((r) => setTimeout(r, 1200));
-    return `(browser preview) Would launch ${options.version} as ${options.username}`;
+    return `(browser preview) Would launch ${options.version}`;
   }
   return invoke<string>("launch_game", { options });
 }
@@ -104,12 +103,6 @@ export async function openLoginPage(): Promise<void> {
 
 export async function logout(): Promise<void> {
   if (isTauri()) await invoke("logout");
-}
-
-/** Offline play is only allowed in development builds. */
-export async function offlineAllowed(): Promise<boolean> {
-  if (!isTauri()) return true;
-  return invoke<boolean>("offline_allowed");
 }
 
 // ---------- Moonvale account & cosmetics ----------
